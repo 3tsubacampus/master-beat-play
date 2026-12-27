@@ -330,3 +330,99 @@ main:has(.song-screen){height:calc(100dvh - 64px);min-height:0;overflow:hidden;p
  box-shadow:none;
  -webkit-tap-highlight-color:transparent;
 }
+
+/* v49: touch selection prevention and icon-only live controls */
+body:has(.game-shell),body:has(.game-shell) *{
+ -webkit-tap-highlight-color:transparent!important;
+ -webkit-touch-callout:none!important;
+ -webkit-user-select:none!important;
+ user-select:none!important;
+ -webkit-user-drag:none;
+}
+body:has(.game-shell),.game-shell,.game-shell *{touch-action:none!important}
+body:has(.game-shell) ::selection{background:transparent;color:inherit}
+.game-shell button:focus,.game-shell button:focus-visible,.game-shell button:active{outline:none}
+.game-shell #pause-btn{font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif;font-size:clamp(19px,3.4vh,28px);line-height:1.1;min-width:48px;padding:5px 10px}
+#pause-subtitle[hidden]{display:none!important}
+
+/* One-line title; proportional type scales down for narrow phones. */
+.title-panel .sub{white-space:nowrap;font-size:clamp(8px,2.7vw,15px);letter-spacing:.045em;margin:8px 0 10px}
+.title-panel .hero{white-space:nowrap;font-size:clamp(26px,10vw,83px);margin:10px 0;line-height:1.18;letter-spacing:-.035em}
+@media(max-width:360px){.title-panel .hero{font-size:9.4vw}.title-panel .sub{font-size:2.65vw}}
+
+/* A hand-built 2D producer's bedroom with furniture as the navigation objects. */
+.studio-room{background:#bca183;container-type:size}
+.studio-wall{position:absolute;inset:0 0 48%;background:linear-gradient(90deg,#dcc8ae 0%,#f0dec8 50%,#d7bda1 100%);border-bottom:clamp(5px,1.2cqh,12px) solid #937458;box-shadow:inset 0 -3px #f8e4ca}
+.studio-floor{position:absolute;inset:52% 0 0;background:repeating-linear-gradient(0deg,#b18a65 0 2px,#caa17a 3px 7cqh,#bca17e 7.2cqh);box-shadow:inset 0 15px 24px #634a343f}
+.studio-room .room-title{z-index:5;top:clamp(8px,1.5cqh,16px);left:clamp(10px,2cqw,30px);font-size:clamp(23px,4.5cqh,44px);color:#fff7e7;text-shadow:2px 3px #775d54}
+.studio-room .room-title small{font:800 clamp(10px,2.2cqh,15px) system-ui;color:#513e3a;text-shadow:none}
+.studio-scene{position:absolute;inset:11% max(2%,calc((100% - 1050px)/2)) 8%;isolation:isolate}
+.studio-window{position:absolute;left:5%;top:9%;width:25%;height:28%;border:clamp(4px,1cqh,10px) solid #faf1df;border-radius:3px;background:linear-gradient(#75bddd 0%,#cde6f0 66%,#9ac284 67%,#83aa70);box-shadow:3px 5px #a68e7e}
+.studio-window:before,.studio-window:after{content:"";position:absolute;background:#f7efdd}.studio-window:before{top:0;bottom:0;left:48%;width:5%}.studio-window:after{left:0;right:0;top:48%;height:6%}
+.studio-window i{position:absolute;left:7%;right:7%;top:12%;height:12%;background:linear-gradient(90deg,transparent,#fff9 35% 58%,transparent);border-radius:50%}
+.studio-poster{position:absolute;left:49%;top:1%;width:22%;height:15%;border:clamp(3px,.7cqh,7px) solid #856c56;background:linear-gradient(140deg,#333351,#95536f);border-radius:2px;box-shadow:3px 4px #9a8576;color:#fff6d8;display:grid;place-items:center;overflow:hidden}
+.studio-poster b{font:italic 900 clamp(7px,1.65cqw,19px) Impact,sans-serif;white-space:nowrap;z-index:1}
+.studio-poster i{position:absolute;inset:0;background:linear-gradient(132deg,transparent 35%,#edc68975 36% 40%,transparent 41%),linear-gradient(32deg,transparent 66%,#96c6e37a 67% 70%,transparent 71%)}
+.studio-rug{position:absolute;left:22%;top:57%;width:58%;height:39%;border:4px solid #b78e88;border-radius:12%;background:repeating-linear-gradient(90deg,#c6a4a3 0 15%,#d9bbb3 15% 30%);box-shadow:0 4px 2px #7c5a424d;transform:skewX(-6deg)}
+.studio-bed{position:absolute;left:3%;top:43%;width:31%;height:48%}
+.studio-bed i{position:absolute;display:block}
+.bed-head{left:0;right:0;top:0;height:25%;border-radius:6px 6px 0 0;background:linear-gradient(#a77a54,#82583b);border:2px solid #73523f}
+.bed-base{left:0;right:0;top:19%;bottom:0;background:linear-gradient(#b38961 78%,#866042 79%);border:2px solid #75533c;border-radius:4px;box-shadow:4px 5px #74503644}
+.bed-mattress{left:4%;right:4%;top:13%;bottom:12%;background:#f2eee5;border-radius:6px;border:1px solid #cfbfae}
+.bed-pillow{top:17%;left:14%;right:14%;height:19%;border-radius:25%;background:linear-gradient(#fffdf6,#ded8d3);border:1px solid #bcb0ac;box-shadow:0 2px #c0b0a1}
+.bed-quilt{left:5%;right:5%;top:40%;bottom:13%;border-radius:4px;background:repeating-linear-gradient(90deg,#789eb2 0 24%,#84adbf 25% 48%,#6e95aa 49% 50%);border-top:clamp(3px,1cqh,9px) solid #d3e6e8;box-shadow:inset 0 -4px #64869d}
+.studio-desk{position:absolute;left:37%;top:37%;width:39%;height:30%}
+.studio-desk i{position:absolute;display:block;background:linear-gradient(90deg,#ae8057,#d1a476);border:1px solid #805b40}
+.desk-top{top:0;left:0;right:0;height:30%;transform:skewX(-7deg);border-radius:4px;z-index:2;box-shadow:0 5px #926744}
+.desk-left{left:3%;width:7%;top:25%;bottom:0}
+.desk-right{right:3%;width:7%;top:25%;bottom:0}
+.desk-drawer{right:9%;width:25%;top:24%;bottom:2%;background:repeating-linear-gradient(0deg,#aa7f59 0 3px,#c79e72 4px 33%)!important}
+.studio-chair{position:absolute;left:49%;top:63%;width:15%;height:25%;z-index:2}
+.studio-chair i,.studio-chair b,.studio-chair em{position:absolute;display:block}
+.studio-chair i{left:8%;right:8%;top:0;height:43%;background:linear-gradient(#66818d,#435c6e);border:2px solid #364c56;border-radius:9px}
+.studio-chair b{left:0;right:0;top:39%;height:25%;background:#496773;border:2px solid #354d58;border-radius:5px}
+.studio-chair em{left:12%;right:12%;top:62%;bottom:0;border-left:clamp(3px,.7cqw,7px) solid #4b5557;border-right:clamp(3px,.7cqw,7px) solid #4b5557;border-bottom:4px solid #4b5557}
+.studio-room .room-item{position:absolute;display:block;min-width:0;min-height:0;padding:0;transform:none;border:0;background:none;box-shadow:none;outline:none;overflow:visible;cursor:pointer;border-radius:4px;z-index:4;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.studio-room .room-item i{position:absolute;display:block;pointer-events:none}
+.studio-room .room-item span{position:absolute;bottom:-4px;left:50%;transform:translate(-50%,45%);white-space:nowrap;padding:3px 6px;border-radius:4px;background:#372e3aeb;border:1px solid #eedcc2;color:#fff;font:800 clamp(10px,2.6cqw,15px) system-ui;line-height:1.2;pointer-events:none;box-shadow:0 2px #795b4f}
+.studio-room .room-item.room-focused{outline:3px solid #ffe674;outline-offset:3px;filter:drop-shadow(0 0 5px #fff0aa)}
+.studio-room .room-item:not(.room-focused):focus,.studio-room .room-item:not(.room-focused):hover{outline:none;box-shadow:none}
+.room-computer{left:46%;top:18%;width:27%;height:29%}
+.pc-monitor{left:10%;right:10%;top:0;height:72%;border:clamp(3px,.7cqw,7px) solid #363e47;background:#abc6da;border-radius:4px;box-shadow:2px 3px #655b58}
+.pc-monitor:before{content:"";position:absolute;inset:7%;background:linear-gradient(145deg,#355b7d,#799eae);border-radius:1px}
+.pc-monitor i{left:17%;right:17%;top:19%;height:57%;background:repeating-linear-gradient(0deg,#c6e3e8 0 9%,transparent 11% 28%);opacity:.9}
+.pc-stand{left:39%;right:39%;top:72%;height:10%;background:#444b50;border-bottom:4px solid #303942}
+.pc-keyboard{left:16%;right:16%;bottom:3%;height:14%;background:repeating-linear-gradient(90deg,#626a72 0 5%,#353c45 5% 7%);border:2px solid #444c53;transform:skewX(-12deg);border-radius:2px}
+.room-notebook{left:37%;top:29%;width:11%;height:17%}
+.notebook-cover{inset:8% 12%;transform:rotate(-12deg);background:#65456a;border:2px solid #3b2a49;border-bottom:4px solid #eee1ce;border-radius:3px;box-shadow:2px 3px #805b4f}
+.notebook-cover:before{position:absolute;content:"";inset:10% 16% 49%;background:#e8d7b0;border:1px solid #b59f82}
+.notebook-cover i{top:8%;bottom:8%;left:8%;width:6%;background:#b67b8a}
+.room-notebook span{transform:translate(-50%,75%)!important}
+.room-door{left:80%;top:7%;width:16%;height:48%}
+.door-frame{inset:0;background:#8d6c54;border:clamp(4px,.8cqw,8px) solid #735846;border-radius:3px;box-shadow:3px 3px #ac9581}
+.door-panel{inset:5% 8% 3%;background:linear-gradient(90deg,#bf9a77,#d7b28c);border:2px solid #92735d;border-radius:2px}
+.door-panel:before{content:"";position:absolute;inset:7% 12% 11%;border:2px inset #d0ae91}
+.door-knob{right:16%;top:53%;width:13%;height:5%;background:#d0ad6a;border-radius:50%;box-shadow:1px 1px #6c5231}
+.room-reset{left:78%;top:67%;width:17%;height:20%}
+.shredder-body{inset:18% 9% 0;background:repeating-linear-gradient(0deg,#59636c 0 16%,#4b545e 16% 19%);border:2px solid #363c45;border-radius:4px;box-shadow:3px 4px #82664c66}
+.shredder-slot{left:10%;right:10%;top:14%;height:22%;border:2px solid #424950;border-radius:3px;background:#a4a8ac}
+.shredder-slot:after{content:"";position:absolute;left:10%;right:10%;top:35%;height:20%;background:#303840}
+.shredder-paper{left:33%;right:33%;top:0;height:27%;background:#f7eee3;border:1px solid #aaa29a;transform:rotate(-5deg);box-shadow:1px 0 #7776}
+.studio-room .room-hint{font-size:clamp(10px,2.4cqw,14px);bottom:8px;color:#fff;text-shadow:1px 2px #5b4339;z-index:5}
+.memory-reset-panel .reset-warning{color:#ffb7a9;font-weight:900}
+.reset-danger{background:#9e353b!important;border-color:#ffb5aa!important}
+@media(max-width:520px){
+ .studio-scene{inset:14% 3% 10%}
+ .studio-room .room-item span{font-size:clamp(9px,2.55cqw,12px);padding:3px 4px}
+ .room-computer span{transform:translate(-27%,60%)!important}
+ .room-notebook span{transform:translate(-70%,60%)!important}
+ .studio-poster b{font-size:clamp(7px,1.9cqw,13px)}
+}
+@media(max-height:460px){.studio-scene{inset:14% 6% 8%}.studio-room .room-title{font-size:20px}.studio-room .room-title small{font-size:10px}.studio-room .room-item span{font-size:10px}.studio-room .room-hint{font-size:10px}.title-panel .hero{font-size:min(10vw,18vh)}}
+/* Keep the desk's two action labels separate even on a narrow display. */
+.studio-room .room-notebook span{top:0;bottom:auto;transform:translate(-50%,-105%)!important}
+@media(max-width:520px){.studio-room .room-notebook{left:35%;width:14%;min-width:40px}.studio-room .room-computer span{transform:translate(-38%,60%)!important}}
+
+/* New bundled songs: typographic covers until owner supplies artwork. */
+.song-cover.official-text-cover{font-family:Impact,'Arial Black','Yu Gothic',sans-serif;font-weight:900;font-size:clamp(12px,4vw,38px);color:#fff;letter-spacing:.03em;line-height:1.15;text-shadow:2px 2px 6px #0009;padding:6px;text-align:center;overflow-wrap:anywhere}
+.editor-import[hidden]{display:none!important}
