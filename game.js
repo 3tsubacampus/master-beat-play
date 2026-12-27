@@ -440,3 +440,4 @@ async function openEditor(existing=null){
 }
 document.addEventListener('keydown',e=>{if(!editorState||!editorState.recording||e.repeat||e.target.closest('input,textarea,select'))return;const l=KEY_TO_LANE[e.key.toLowerCase()];if(l===undefined)return;e.preventDefault();editorState.down(l)});
 document.addEventListener('keyup',e=>{if(!editorState||e.target.closest('input,textarea,select'))return;const l=KEY_TO_LANE[e.key.toLowerCase()];if(l===undefined)return;e.preventDefault();editorState.up(l)});
+

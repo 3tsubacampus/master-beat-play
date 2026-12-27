@@ -257,3 +257,4 @@ main:has(.song-screen){height:calc(100dvh - 64px);min-height:0;overflow:hidden;p
 .settings-panel .actions{margin-top:13px;gap:8px}
 .settings-panel .actions button{font-size:clamp(11px,3vw,15px);padding:8px 12px}
 @media(max-height:430px){.panel.settings-panel{padding:8px 12px}.settings-panel h2{margin-bottom:5px}.setting-row{min-height:32px}.setting-rows{gap:2px}.settings-panel .actions{margin-top:6px}}
+
