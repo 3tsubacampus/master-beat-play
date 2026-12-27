@@ -587,3 +587,33 @@ body:has(.game-shell) ::selection{background:transparent;color:inherit}
 @media(max-height:470px) and (min-width:440px) and (max-width:600px){
  .idol-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.idol-fact-wide{grid-column:1/-1}
 }
+
+/* v56: one cursor, four columns on all devices, room for the next four idols. */
+.panel.idol-list-panel{
+ --idol-card-h:min(220px,30dvh,calc((100dvh - 150px)/2),calc((100vw - 44px)/4 * 1.22));
+ height:auto;max-height:100%;grid-template-rows:auto auto auto;
+ padding:clamp(6px,1.6dvh,18px);gap:clamp(4px,1dvh,10px)
+}
+.idol-list-panel .idol-list-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,var(--idol-card-h));grid-auto-rows:var(--idol-card-h);gap:clamp(4px,1.1vw,12px)}
+.idol-list-card,.idol-list-coming{min-width:0;min-height:0;border-radius:7px;display:grid;place-items:center;padding:4px}
+.idol-list-card{container-type:size}
+.idol-list-panel .idol-list-sprite{width:min(100%,calc((var(--idol-card-h) - 10px)*.92),190px);height:auto;aspect-ratio:192/208;max-height:none}
+.idol-list-coming{background:#14152480;border:1px dashed #8b879a;color:#b9b4c8;font-size:clamp(8px,2.25vw,13px);font-weight:700;line-height:1.3;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.idol-list-panel .idol-list-card:not(.idol-cursor),.idol-list-panel .idol-list-card:not(.idol-cursor):hover,.idol-list-panel .idol-list-card:not(.idol-cursor):focus-visible{
+ background:linear-gradient(180deg,color-mix(in srgb,var(--idol-glow) 12%,#141424),#121526);outline:none;filter:none;transform:none
+}
+.idol-list-panel button:not(.idol-cursor):hover,.idol-list-panel button:not(.idol-cursor):focus-visible{outline:none;filter:none;transform:none}
+.idol-list-panel .idol-list-card.idol-cursor{background:color-mix(in srgb,var(--idol-glow) 28%,#141424);outline:2px solid var(--idol-glow);outline-offset:-3px;filter:brightness(1.15);transform:none}
+.idol-list-panel .idol-list-footer button.idol-cursor{outline:2px solid #fff1a8;outline-offset:2px;filter:brightness(1.15);transform:none}
+.idol-detail-shell{width:min(950px,100%);height:min(560px,100%);display:grid;grid-template-columns:clamp(23px,4.8vw,48px) minmax(0,1fr) clamp(23px,4.8vw,48px);align-items:center;gap:clamp(3px,.8vw,10px);min-width:0;min-height:0}
+.idol-detail-shell .panel.idol-detail-panel{width:100%;height:100%;min-width:0}
+.idol-detail-shell .idol-out-arrow{width:100%;min-width:0;padding:0;min-height:44px;display:grid;place-items:center;font-size:clamp(14px,2.4vw,24px);border-radius:8px}
+@media(max-width:600px){
+ .idol-detail-shell{grid-template-columns:23px minmax(0,1fr) 23px;gap:3px}
+ .idol-detail-shell .panel.idol-detail-panel{padding:6px}
+ .idol-detail-shell .idol-detail-main{grid-template-columns:minmax(44px,27%) minmax(0,1fr);gap:5px}
+ .idol-detail-shell .idol-facts{font-size:clamp(9px,2.9vw,12px)}
+ .idol-detail-shell .idol-fact{grid-template-columns:5.7em minmax(0,1fr)}
+ .idol-detail-shell .idol-nameplate h2{font-size:clamp(16px,4.6vw,25px)}
+}
+@media(max-height:470px){.idol-detail-shell .idol-out-arrow{min-height:32px}}

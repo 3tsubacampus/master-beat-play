@@ -184,15 +184,36 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)start.click();
 },true);
 let idolListPage=0;
-function idolPageSize(){return window.matchMedia('(max-width:600px)').matches?4:8}
+function idolPageSize(){return 8}
+let idolListCursor=null;
+let idolListCursorMode=null;
+function idolListControls(list){return [...list.querySelectorAll('button:not(:disabled)')]}
+function setIdolListCursor(list,button,mode){
+ for(const b of idolListControls(list))b.classList.toggle('idol-cursor',b===button);
+ idolListCursor=button;idolListCursorMode=mode;
+}
 function closeIdolList(){if(save.name){selected=Math.max(0,CHARACTERS.findIndex(x=>x.id===save.character));office()}else title()}
 function choose(page=null){
  const size=idolPageSize(),pages=Math.max(1,Math.ceil(CHARACTERS.length/size));
  idolListPage=Math.max(0,Math.min(pages-1,Number.isInteger(page)?page:Math.floor(selected/size)));
  const start=idolListPage*size,items=CHARACTERS.slice(start,start+size);
  const cards=items.map((c,i)=>`<button type="button" class="idol-list-card" data-idol-index="${start+i}" aria-label="${c.name}" style="--idol-glow:${c.imageColor||'#d58cff'}"><span class="idol-list-sprite" data-sprite-id="${c.id}" data-sprite-row="0" data-sprite-col="0"></span></button>`).join('');
+ const comingSoon=Array.from({length:size-items.length},()=>'<div class="idol-list-coming" aria-label="後日登場予定"><span>後日登場予定</span></div>').join('');
  const nav=pages>1?`<button type="button" class="alt" id="idol-prev-page" ${idolListPage===0?'disabled':''} aria-label="前のページ">❮</button><span class="idol-page-count">${idolListPage+1} / ${pages}</span><button type="button" class="alt" id="idol-next-page" ${idolListPage===pages-1?'disabled':''} aria-label="次のページ">❯</button>`:'';
- view(`<section class="panel idol-list-panel"><h2>プレイキャラを選ぼう</h2><div class="idol-list-grid ${items.length<=4?'idol-list-four':''}">${cards}</div><div class="idol-list-footer"><div class="idol-page-nav">${nav}</div><button class="alt" id="idol-list-back">戻る</button></div></section>`);
+ view(`<section class="panel idol-list-panel"><h2>プレイキャラを選ぼう</h2><div class="idol-list-grid">${cards}${comingSoon}</div><div class="idol-list-footer"><div class="idol-page-nav">${nav}</div><button class="alt" id="idol-list-back">戻る</button></div></section>`);
+ const list=screen.querySelector('.idol-list-panel');
+ setIdolListCursor(list,null,null);
+ // One explicit cursor, never a persistent CSS hover after switching input modes.
+ list.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch')return;
+  const b=e.target.closest('button:not(:disabled)');
+  setIdolListCursor(list,b&&list.contains(b)?b:null,'pointer');
+ });
+ list.addEventListener('pointerleave',()=>{if(idolListCursorMode==='pointer')setIdolListCursor(list,null,null)});
+ list.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')setIdolListCursor(list,null,null)});
+ list.addEventListener('focusin',e=>{
+  if(e.target.matches('button:not(:disabled):focus-visible'))setIdolListCursor(list,e.target,'keyboard');
+ });
  for(const card of screen.querySelectorAll('[data-idol-index]')){
   card.onclick=()=>{selected=Number(card.dataset.idolIndex);idolDetail()};
  }
@@ -205,7 +226,7 @@ function idolDetail(){
  const c=character(),p=IDOL_PROFILES[c.id]||{};
  const fact=(label,key,wide=false)=>`<div class="idol-fact${wide?' idol-fact-wide':''}"><dt>${label}</dt><dd>${p[key]||'—'}</dd></div>`;
  const facts=[fact('年齢','age'),fact('誕生日','birthday'),fact('血液型','blood'),fact('星座','sign'),fact('利き手','hand'),fact('身長','height'),fact('体重','weight'),fact('出身地','origin'),fact('スリーサイズ','measurements',true),fact('趣味','hobby',true),fact('特技','skill',true),fact('好きなもの','favorite',true)].join('');
- view(`<section class="panel idol-detail-panel" style="--idol-glow:${c.imageColor||'#d58cff'}"><div class="idol-detail-main"><div class="idol-detail-visual">${portrait('portrait-animated')}<div class="idol-detail-arrows"><button class="alt" id="prev" aria-label="前のアイドル">❮</button><button class="alt" id="next" aria-label="次のアイドル">❯</button></div></div><div class="idol-detail-info"><div class="idol-nameplate"><span class="idol-reading">${p.reading||''}</span><h2>${c.name}</h2><div class="idol-credit">${p.cv?'CV. '+p.cv:''}${p.type?' / '+p.type:''}</div></div><dl class="idol-facts">${facts}</dl></div></div><div class="bubble idol-detail-dialogue">「${c.selectLine||(c.id==='chihaya'?'歌なら、私に任せてください。':'よーし、アタシに任せて！')}」</div><div class="actions idol-detail-actions"><button id="confirm">このアイドルに決定！</button><button class="alt" id="back">戻る</button></div></section>`);
+ view(`<div class="idol-detail-shell"><button class="alt idol-out-arrow" id="prev" aria-label="前のアイドル">❮</button><section class="panel idol-detail-panel" style="--idol-glow:${c.imageColor||'#d58cff'}"><div class="idol-detail-main"><div class="idol-detail-visual">${portrait('portrait-animated')}</div><div class="idol-detail-info"><div class="idol-nameplate"><span class="idol-reading">${p.reading||''}</span><h2>${c.name}</h2><div class="idol-credit">${p.type||''}</div></div><dl class="idol-facts">${facts}</dl></div></div><div class="bubble idol-detail-dialogue">「${c.selectLine||(c.id==='chihaya'?'歌なら、私に任せてください。':'よーし、アタシに任せて！')}」</div><div class="actions idol-detail-actions"><button id="confirm">このアイドルに決定！</button><button class="alt" id="back">戻る</button></div></section><button class="alt idol-out-arrow" id="next" aria-label="次のアイドル">❯</button></div>`);
  $('#prev').onclick=()=>{selected=(selected+CHARACTERS.length-1)%CHARACTERS.length;idolDetail()};
  $('#next').onclick=()=>{selected=(selected+1)%CHARACTERS.length;idolDetail()};
  $('#confirm').onclick=()=>{if(save.name){save.character=c.id;persist();greeting(true)}else story()};
@@ -213,7 +234,7 @@ function idolDetail(){
  animatePortrait(true);
 }
 document.addEventListener('keydown',e=>{
- const list=screen.querySelector('.idol-list-panel'),detail=screen.querySelector('.idol-detail-panel');
+ const list=screen.querySelector('.idol-list-panel'),detail=screen.querySelector('.idol-detail-shell');
  if((!list&&!detail)||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select'))return;
  const k=e.key.toLowerCase();if(!['j','k','l','escape'].includes(k))return;
  e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
@@ -223,12 +244,13 @@ document.addEventListener('keydown',e=>{
   else {const focused=document.activeElement;((focused instanceof HTMLButtonElement&&detail.contains(focused))?focused:$('#confirm')).click()}
  }else{
   if(k==='escape'){$('#idol-list-back').click();return}
-  if(k==='l'){const focused=document.activeElement;if(focused instanceof HTMLButtonElement&&list.contains(focused)&&!focused.disabled)focused.click();else{const card=list.querySelector(`[data-idol-index="${selected}"]`)||list.querySelector('[data-idol-index]');card?.click()}return}
-  const focusedIndex=Number(document.activeElement?.dataset?.idolIndex);
-  const old=Number.isInteger(focusedIndex)?focusedIndex:selected;
-  selected=(old+(k==='j'?-1:1)+CHARACTERS.length)%CHARACTERS.length;
-  const page=Math.floor(selected/idolPageSize());if(page!==idolListPage)choose(page);
-  screen.querySelector(`[data-idol-index="${selected}"]`)?.focus({preventScroll:true});
+  const buttons=idolListControls(list);
+  const initial=list.querySelector(`[data-idol-index="${selected}"]`)||buttons[0];
+  const current=buttons.includes(idolListCursor)?idolListCursor:initial;
+  if(k==='l'){current?.click();return}
+  const old=buttons.indexOf(current);
+  const next=buttons[(old+(k==='j'?-1:1)+buttons.length)%buttons.length];
+  if(next){setIdolListCursor(list,next,'keyboard');next.focus({preventScroll:true})}
  }
 },true);
 function story(){const c=character();save.character=c.id;persist();view(`<section class="panel"><h2>✦ はじまりの出会い ✦</h2>${portrait()}<div class="bubble">「${c.voice}」</div><div class="actions"><button id="next">名前を入力する</button></div></section>`);$('#next').onclick=()=>nameScreen(false)}
