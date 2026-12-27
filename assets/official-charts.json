@@ -1,1 +1,40 @@
-{"format":"masterbeat-official-overrides-v1","songs":{}}
+{
+  "format": "masterbeat-official-overrides-v1",
+  "songs": {
+    "official-cipher": {
+      "meta": {
+        "title": "サイファー",
+        "artist": "asaka",
+        "preview": 66
+      }
+    },
+    "official-potion": {
+      "meta": {
+        "title": "ポーション",
+        "artist": "",
+        "preview": 92
+      }
+    },
+    "official-kibou": {
+      "meta": {
+        "title": "希望の歌",
+        "artist": "",
+        "preview": 70
+      }
+    },
+    "official-hoshifuru": {
+      "meta": {
+        "title": "星降る夜になったら",
+        "artist": "",
+        "preview": 90
+      }
+    },
+    "official-kamen": {
+      "meta": {
+        "title": "仮面舞踏会",
+        "artist": "",
+        "preview": 80
+      }
+    }
+  }
+}
