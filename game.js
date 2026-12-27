@@ -1,12 +1,14 @@
 'use strict';
 /* M@STER BEAT: characters and animation definitions are kept per character. */
-const CHARACTERS=[{id:'ayumu',name:'舞浜 歩',imageColor:'#e65aa8',voice:'あ、アンタがアタシのプロデューサー？アタシ、舞浜歩！アンタの名前は？',reply:n=>`${n}Pって言うんだ、これからよろしく！`,profile:'765プロダクション / 19歳 / ダンスが得意',sprite:'assets/ayumu.png?v=43',frame:[192,208],columns:8,rows:11,animations:{idle:{row:0,count:6,fps:5},neutral:{row:0,start:6,count:1,fps:1},right:{row:1,count:8,fps:12},left:{row:2,count:8,fps:12},wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},wait:{row:6,count:6,fps:5},work:{row:7,count:6,fps:7},check:{row:8,count:6,fps:6},lookA:{row:9,count:8,fps:7},lookB:{row:10,count:8,fps:7}}},{id:'chihaya',name:'如月千早',imageColor:'#3975d7',voice:'初めまして。如月千早です。歌に真剣に向き合っていきたいと思っています。プロデューサーのお名前を教えていただけますか？',reply:n=>`${n}プロデューサー、これからよろしくお願いします。`,profile:'765プロダクション / 16歳 / 歌が得意',sprite:'assets/chihaya.png',frame:[192,208],columns:8,rows:11,animations:{idle:{row:0,count:7,fps:5},neutral:{row:0,start:0,count:1,fps:1},right:{row:1,count:8,fps:12},left:{row:2,count:8,fps:12},wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},wait:{row:6,count:8,fps:5},work:{row:7,count:6,fps:7},check:{row:8,count:6,fps:6},lookA:{row:9,count:8,fps:7},lookB:{row:10,count:8,fps:7}}}];
+const CHARACTERS=[{id:'ayumu',name:'舞浜 歩',imageColor:'#e65aa8',voice:'あ、アンタがアタシのプロデューサー？アタシ、舞浜歩！アンタの名前は？',reply:n=>`${n}Pって言うんだ、これからよろしく！`,returnReply:n=>`おっ、${n}P！ これから一緒に頑張ろうな！`,profile:'765プロダクション / 19歳 / ダンスが得意',sprite:'assets/ayumu.png?v=43',frame:[192,208],columns:8,rows:11,animations:{idle:{row:0,count:6,fps:5},neutral:{row:0,start:6,count:1,fps:1},right:{row:1,count:8,fps:12},left:{row:2,count:8,fps:12},wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},wait:{row:6,count:6,fps:5},work:{row:7,count:6,fps:7},check:{row:8,count:6,fps:6},lookA:{row:9,count:8,fps:7},lookB:{row:10,count:8,fps:7}}},{id:'chihaya',name:'如月千早',imageColor:'#3975d7',voice:'初めまして。如月千早です。歌に真剣に向き合っていきたいと思っています。プロデューサーのお名前を教えていただけますか？',reply:n=>`${n}プロデューサー、これからよろしくお願いします。`,returnReply:n=>`${n}プロデューサーですね。これからも、よろしくお願いします。`,profile:'765プロダクション / 16歳 / 歌が得意',sprite:'assets/chihaya.png?v=45',frame:[576,624],columns:8,rows:11,animations:{idle:{row:0,count:7,fps:5},neutral:{row:0,start:0,count:1,fps:1},right:{row:1,count:8,fps:12},left:{row:2,count:8,fps:12},wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},wait:{row:6,count:6,fps:5},joy:{row:6,count:6,fps:7},work:{row:7,count:6,fps:7},check:{row:8,count:6,fps:6},lookA:{row:9,count:8,fps:7},lookB:{row:10,count:8,fps:7}}}];
 const KEY_TO_LANE={e:0,f:1,j:2,i:3};
 const LANE_NAMES=['E','F','J','I'];
 const STORE='masterbeat_v1';
 const SETTINGS_KEY='masterbeat_settings_v1';
-let timingOffsetMs=0,noteSpeed=1;try{const settings=JSON.parse(localStorage.getItem(SETTINGS_KEY))||{};timingOffsetMs=Math.max(-200,Math.min(200,Number(settings.timingOffsetMs)||0));noteSpeed=Math.max(.5,Math.min(2,Number(settings.noteSpeed)||1))}catch{}
-function savePlaySettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({timingOffsetMs,noteSpeed}))}catch{notify('設定を保存できませんでした')}}
+const volumeDefaults={fieldBgm:45,fieldSe:100,playBgm:100,playSe:100};
+const volumes={...volumeDefaults};
+let timingOffsetMs=0,noteSpeed=1;try{const settings=JSON.parse(localStorage.getItem(SETTINGS_KEY))||{};timingOffsetMs=Math.max(-200,Math.min(200,Number(settings.timingOffsetMs)||0));noteSpeed=Math.max(.5,Math.min(2,Number(settings.noteSpeed)||1));for(const k of Object.keys(volumes)){if(Number.isFinite(settings[k]))volumes[k]=Math.max(0,Math.min(100,settings[k]))}}catch{}
+function savePlaySettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({timingOffsetMs,noteSpeed,...volumes}))}catch{notify('設定を保存できませんでした')}}
 function noteTravelSeconds(song){return 6*60/(Math.max(30,Number(song?.bpm)||120)*noteSpeed)}
 let save;try{save=JSON.parse(localStorage.getItem(STORE))||{name:'',character:'ayumu',records:[]}}catch{save={name:'',character:'ayumu',records:[]}}
 const $=s=>document.querySelector(s), screen=$('#screen');
@@ -17,29 +19,49 @@ function notify(s){const el=$('#toast');el.textContent=s;el.classList.add('show'
 function userLabel(){$('#user-label').textContent=save.name?`${save.name}P`:''}
 let homeKeyHandler=null;
 let townBgm=null;
-function stopTownBgm(){if(townBgm){townBgm.pause();townBgm.currentTime=0}}
-function playTownBgm(){if(!townBgm){townBgm=new Audio("assets/town.m4a");townBgm.loop=true;townBgm.volume=.45;townBgm.addEventListener("error",()=>{ /* optional local town.m4a */ })}townBgm.play().catch(()=>{})}
-function view(html){if(homeKeyHandler){document.removeEventListener('keydown',homeKeyHandler);homeKeyHandler=null}stopTownBgm();stopGame();if(cityState){cancelAnimationFrame(cityState.raf);cityState=null}screen.innerHTML=html;userLabel()}
+// Use a Web Audio gain for local media (including iOS), with native volume as fallback.
+const mediaGains=new WeakMap(),mediaFades=new WeakMap();
+function prepareMedia(el,source){
+ try{const u=new URL(source,location.href);if(u.protocol!=='blob:'&&u.origin!==location.origin)return;const ac=audio();const gain=ac.createGain();gain.gain.value=1;ac.createMediaElementSource(el).connect(gain);gain.connect(ac.destination);mediaGains.set(el,gain)}catch{}
+}
+function mediaVolume(el,v){if(!el)return;v=Math.max(0,Math.min(1,v));const gain=mediaGains.get(el);if(gain)gain.gain.value=v;else el.volume=v}
+function currentVolume(el){return el?(mediaGains.get(el)?.gain.value??el.volume):1}
+function cancelFade(el){if(el){cancelAnimationFrame(mediaFades.get(el)||0);mediaFades.delete(el)}}
+function fadeIn(el,target){cancelFade(el);const start=performance.now();mediaVolume(el,0);function step(t){if(el.paused)return;const f=Math.min(1,(t-start)/350);mediaVolume(el,target()*f);if(f<1)mediaFades.set(el,requestAnimationFrame(step));else mediaFades.delete(el)}mediaFades.set(el,requestAnimationFrame(step))}
+function playFaded(el,target){cancelFade(el);mediaVolume(el,0);return el.play().then(()=>{if(!el.paused)fadeIn(el,target)})}
+function updateFieldVolume(){for(const el of [townBgm,previewAudio])if(el){cancelFade(el);mediaVolume(el,volumes.fieldBgm/100)}}
+function stopTownBgm(){if(townBgm){cancelFade(townBgm);townBgm.pause();townBgm.currentTime=0}}
+function playTownBgm(){if(!townBgm){townBgm=new Audio("assets/town.m4a");townBgm.loop=true;prepareMedia(townBgm,townBgm.src);townBgm.addEventListener("error",()=>{})}if(townBgm.paused){try{audio()}catch{}playFaded(townBgm,()=>volumes.fieldBgm/100).catch(()=>{})}}
+let portraitRaf=0;
+function view(html,{keepTown=false}={}){cancelAnimationFrame(portraitRaf);if(homeKeyHandler){document.removeEventListener('keydown',homeKeyHandler);homeKeyHandler=null}if(!keepTown)stopTownBgm();stopGame();if(cityState){cancelAnimationFrame(cityState.raf);cityState=null}screen.innerHTML=html;userLabel()}
+function animatePortrait(interactive=false){
+ const el=screen.querySelector('.portrait');if(!el)return;const c=character(),anims=c.animations;let motion='idle',started=performance.now();
+ el.classList.remove('portrait-animated');el.classList.add('portrait-live');
+ if(interactive){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',c.name+'のモーション');const trigger=()=>{const candidates=['wave','jump','work','check',anims.joy?'joy':'wait'].filter(n=>anims[n]&&n!==motion);motion=candidates[Math.floor(Math.random()*candidates.length)]||'idle';started=performance.now();fieldSound()};el.onclick=trigger;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();trigger()}}}
+ function frame(t){if(!el.isConnected)return;let a=anims[motion],elapsed=(t-started)/1000;if(motion!=='idle'&&elapsed>=a.count/a.fps){motion='idle';started=t;a=anims.idle;elapsed=0}const i=(a.start||0)+Math.floor(Math.max(0,elapsed)*a.fps)%a.count;el.style.backgroundPosition=`${i*100/(c.columns-1)}% ${a.row*100/(c.rows-1)}%`;portraitRaf=requestAnimationFrame(frame)}portraitRaf=requestAnimationFrame(frame)
+}
 function portrait(extra=''){const c=character();return `<div class="portrait ${extra}" style="background-image:url('${c.sprite}');--idol-glow:${c.imageColor||'#d58cff'};--sheet-cols:${c.columns};--sheet-rows:${c.rows};--idle-steps:${c.animations.idle.count};--idle-pos:${c.animations.idle.count*100/(c.columns-1)}%;--idle-duration:${c.animations.idle.count/c.animations.idle.fps}s" aria-label="${c.name}"></div>`}
 function title(){view(`<section class="panel"><p class="sub">✦ THE SPARKLING RHYTHM WORLD ✦</p><h1 class="hero">M@STER<br>BEAT</h1><p>音に合わせて、ステージを輝かせよう！</p><div class="actions"><button id="start">スタート！</button></div></section>`);$('#start').onclick=()=>{if(save.name&&CHARACTERS.some(c=>c.id===save.character)){selected=Math.max(0,CHARACTERS.findIndex(c=>c.id===save.character));city()}else choose()}}
-function choose(){const c=character();view(`<section class="panel"><h2>プレイキャラを選ぼう</h2><div class="character"><button class="alt" id="prev">❮</button>${portrait('portrait-animated')}<button class="alt" id="next">❯</button></div><h2>${c.name}</h2><p class="profile">${c.profile}</p><div class="bubble">「${c.id==='chihaya'?'歌なら、私に任せてください。':'よーし、アタシに任せて！'}」</div><div class="actions"><button id="confirm">このアイドルに決定！</button><button class="alt" id="back">戻る</button></div></section>`);$('#prev').onclick=()=>{selected=(selected+CHARACTERS.length-1)%CHARACTERS.length;choose()};$('#next').onclick=()=>{selected=(selected+1)%CHARACTERS.length;choose()};$('#confirm').onclick=()=>{if(save.name){save.character=c.id;persist();city();notify(`${c.name}に変更しました`)}else story()};$('#back').onclick=()=>save.name?office():title()}
+function choose(){const c=character();view(`<section class="panel"><h2>プレイキャラを選ぼう</h2><div class="character"><button class="alt" id="prev">❮</button>${portrait('portrait-animated')}<button class="alt" id="next">❯</button></div><h2>${c.name}</h2><p class="profile">${c.profile}</p><div class="bubble">「${c.id==='chihaya'?'歌なら、私に任せてください。':'よーし、アタシに任せて！'}」</div><div class="actions"><button id="confirm">このアイドルに決定！</button><button class="alt" id="back">戻る</button></div></section>`);$('#prev').onclick=()=>{selected=(selected+CHARACTERS.length-1)%CHARACTERS.length;choose()};$('#next').onclick=()=>{selected=(selected+1)%CHARACTERS.length;choose()};$('#confirm').onclick=()=>{if(save.name){save.character=c.id;persist();greeting(true)}else story()};$('#back').onclick=()=>{if(save.name){selected=Math.max(0,CHARACTERS.findIndex(x=>x.id===save.character));office()}else title()};animatePortrait(true)}
 function story(){const c=character();save.character=c.id;persist();view(`<section class="panel"><h2>✦ はじまりの出会い ✦</h2>${portrait()}<div class="bubble">「${c.voice}」</div><div class="actions"><button id="next">名前を入力する</button></div></section>`);$('#next').onclick=()=>nameScreen(false)}
 const BLOCKED=['ばか','しね','ころす','死ね','殺す','fuck','nigger','sex','admin','administrator','運営','公式'];
 function validName(name){if(!name||name.length>14)return false;if(/[<>\x00-\x1f\x7f]/.test(name))return false;return !BLOCKED.some(w=>name.toLocaleLowerCase().includes(w))}
-function nameScreen(edit){view(`<section class="panel"><h2>${edit?'プロデューサー名の変更':'あなたの名前は？'}</h2><p class="muted">1〜14文字 / 公開ランキングを想定した名前チェック（暫定）</p><form id="name-form"><input class="name-input" id="name" maxlength="14" autocomplete="off" placeholder="プロデューサー名" aria-label="プロデューサー名"><div class="actions"><button type="submit">決定</button><button class="alt" type="button" id="cancel">戻る</button></div></form></section>`);$('#name').value=save.name;$('#cancel').onclick=edit?home:story;$('#name-form').onsubmit=e=>{e.preventDefault();const name=$('#name').value.trim();if(!validName(name)){notify('その名前は使えません。別の名前を入力してね');return}save.name=name;persist();if(edit){home();notify('名前を変更しました')}else greeting()}}
-function greeting(){view(`<section class="panel"><h2>✦ よろしくね！ ✦</h2>${portrait()}<div class="bubble" id="reply"></div><div class="actions"><button id="go">街へ行こう！</button></div></section>`);$('#reply').textContent=`「${character().reply(save.name)}」`;$('#go').onclick=city}
+function nameScreen(edit){view(`<section class="panel"><h2>${edit?'プロデューサー名の変更':'あなたの名前は？'}</h2><p class="muted">1〜14文字 / 公開ランキングを想定した名前チェック（暫定）</p><form id="name-form"><input class="name-input" id="name" maxlength="14" autocomplete="off" placeholder="プロデューサー名" aria-label="プロデューサー名"><div class="actions"><button type="submit">決定</button><button class="alt" type="button" id="cancel">戻る</button></div></form></section>`);$('#name').value=save.name;$('#cancel').onclick=edit?home:story;$('#name-form').onsubmit=e=>{e.preventDefault();const name=$('#name').value.trim();if(!validName(name)){notify('その名前は使えません。別の名前を入力してね');return}save.name=name;persist();if(edit){home()}else greeting()}}
+function greeting(reselected=false){view(`<section class="panel"><h2>✦ よろしくね！ ✦</h2>${portrait()}<div class="bubble" id="reply"></div><div class="actions"><button id="go">街へ行こう！</button></div></section>`);$('#reply').textContent=`「${(reselected?character().returnReply||character().reply:character().reply)(save.name)}」`;$('#go').onclick=()=>city();animatePortrait()}
 let cityState=null;
-function city(){
+function city(position=null){
+ if(position instanceof Event)position=null;
  view(`<section class="city-screen" aria-label="M@STER TOWN"><div class="city" id="city-map"><div class="town-ground" aria-hidden="true"><div class="town-road"></div><div class="town-path town-path-top"></div><div class="town-path town-path-home"></div><div class="town-plaza"></div><div class="town-flowerbed f1"></div><div class="town-flowerbed f2"></div><div class="town-tree t1"></div><div class="town-tree t2"></div><div class="town-tree t3"></div><div class="town-tree t4"></div></div>
 <div class="town-building town-office" data-dest="office" aria-label="事務所"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="office-sign">765 PRO</div><div class="office-windows"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="town-door"></div></div><div class="office-roof"></div><div class="town-label">事務所</div></div>
 <div class="town-building town-live" data-dest="live" aria-label="ライブ会場"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="live-marquee">LIVE HALL</div><div class="live-poster poster-left"></div><div class="live-poster poster-right"></div><div class="town-door"></div></div><div class="live-roof"></div><div class="town-label">ライブ会場</div></div>
-<div class="town-building town-home" data-dest="home" aria-label="自宅"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="home-window"></div><div class="town-door"></div></div><div class="home-roof"></div><div class="town-label">自宅</div></div><div class="town-player-shadow" aria-hidden="true"></div><div class="city-player" id="city-player" role="button" tabindex="0" aria-label="アイドルをジャンプさせる"></div><div class="city-banner">M@STER TOWN <small>街を歩いて目的地へ</small></div><div class="city-bottom"><div class="city-hint" id="city-hint">WASD 移動 / L 入る</div><button id="enter-building" disabled>近づいて入る（L）</button></div><div class="city-controls" aria-label="スマホ用移動キー"><button data-move="up" aria-label="上へ">▲</button><div><button data-move="left" aria-label="左へ">◀</button><button data-move="down" aria-label="下へ">▼</button><button data-move="right" aria-label="右へ">▶</button></div></div></div></section>`);playTownBgm();
- cityState={x:50,y:63,keys:new Set(),touchMoves:new Map(),near:null,frame:0,last:performance.now(),facing:'right',cursor:null,jumpAt:null};
+<div class="town-building town-home" data-dest="home" aria-label="自宅"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="home-window"></div><div class="town-door"></div></div><div class="home-roof"></div><div class="town-label">自宅</div></div><div class="town-player-shadow" aria-hidden="true"></div><div class="city-player" id="city-player" role="button" tabindex="0" aria-label="アイドルをジャンプさせる"></div><div class="city-banner">M@STER TOWN <small>街を歩いて目的地へ</small></div><button class="alt town-settings-btn" id="town-settings">⚙ 設定</button><div class="city-bottom"><div class="city-hint" id="city-hint">WASD 移動 / L 入る</div><button id="enter-building" disabled>近づいて入る（L）</button></div><div class="city-controls" aria-label="スマホ用移動キー"><button data-move="up" aria-label="上へ">▲</button><div><button data-move="left" aria-label="左へ">◀</button><button data-move="down" aria-label="下へ">▼</button><button data-move="right" aria-label="右へ">▶</button></div></div></div></section>`,{keepTown:true});playTownBgm();
+ cityState={x:position?.x??50,y:position?.y??63,keys:new Set(),touchMoves:new Map(),near:null,frame:0,last:performance.now(),facing:'right',cursor:null,jumpAt:null};
+ $('#town-settings').onclick=()=>fieldSettings({x:cityState.x,y:cityState.y});
  const destinations=[{x:25,y:40,name:'事務所',go:office},{x:75,y:40,name:'ライブ会場',go:musicSelect},{x:75,y:76,name:'自宅',go:home}];
  const player=$('#city-player'),enter=$('#enter-building'),hint=$('#city-hint');
  const map=$('#city-map'),shadow=map.querySelector('.town-player-shadow');
  const buildings=[...map.querySelectorAll('.town-building')];
- const jump=()=>{if(cityState&&cityState.jumpAt===null)cityState.jumpAt=performance.now()};
+ const jump=()=>{if(cityState&&cityState.jumpAt===null){cityState.jumpAt=performance.now();fieldSound()}};
  player.addEventListener('click',e=>{e.stopPropagation();jump()});
  player.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();jump()}});
  player.style.backgroundImage=`url("${character().sprite}")`;
@@ -135,7 +157,7 @@ function city(){
  pad.addEventListener('contextmenu',e=>e.preventDefault());
  cityState.raf=requestAnimationFrame(update);
 }
-function office(){view(`<section class="panel"><h2>🏢 事務所</h2>${portrait()}<p>現在のアイドル：${character().name}</p><div class="actions"><button id="switch">キャラを変更</button><button class="alt" id="city">街へ戻る</button><button class="alt" id="title">タイトルに戻る</button></div></section>`);$('#switch').onclick=choose;$('#city').onclick=city;$('#title').onclick=title}
+function office(){view(`<section class="office-screen"><h2 class="office-heading">事務所</h2><div class="panel">${portrait()}<p>現在のアイドル：${character().name}</p><div class="actions"><button id="switch">キャラを変更</button><button class="alt" id="city">街へ戻る</button><button class="alt" id="title">タイトルに戻る</button></div></div></section>`);animatePortrait();$('#switch').onclick=choose;$('#city').onclick=city;$('#title').onclick=title}
 function home(){
  view(`<section class="home-room" aria-label="自宅"><div class="room-wall"><div class="room-window"><span>☀</span></div><div class="room-shelf">▣　▤　▣</div><div class="room-picture">M@STER BEAT</div></div><div class="room-floor"></div><div class="room-title">MY ROOM <small>${save.name}P の自宅</small></div><div class="room-choice room-ranking"><button id="home-ranking">🏆<span>楽曲別ランキング</span></button></div><div class="room-choice room-rename"><button id="rename">✎<span>名前を変更</span></button></div><div class="room-choice room-exit"><button id="city">🚪<span>街へ戻る</span></button></div><div class="room-hint">J / K 選択　L 決定</div></section>`);
  const ids=['home-ranking','rename','city'];
@@ -197,8 +219,8 @@ const getSongs=()=>songStore('readonly',st=>st.getAll());
 const getSong=id=>songStore('readonly',st=>st.get(id));
 const putSong=song=>songStore('readwrite',st=>st.put(song));
 const deleteSong=id=>songStore('readwrite',st=>st.delete(id));
-function stopPreview(){if(previewAudio){previewAudio.pause();previewAudio.src='';previewAudio=null}if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}}
-function stopSongAudio(){if(songAudio){songAudio.pause();songAudio.src='';songAudio=null}if(songURL){URL.revokeObjectURL(songURL);songURL=null}}
+function stopPreview(){if(previewAudio){cancelFade(previewAudio);previewAudio.pause();previewAudio.src='';previewAudio=null}if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}}
+function stopSongAudio(){if(songAudio){cancelFade(songAudio);songAudio.pause();songAudio.src='';songAudio=null}if(songURL){URL.revokeObjectURL(songURL);songURL=null}}
 function stopEditorAudio(){if(editorAudio){editorAudio.pause();editorAudio.src='';editorAudio=null}if(editorURL){URL.revokeObjectURL(editorURL);editorURL=null}editorState=null}
 function coverUrl(song){if(song.coverBlob)return URL.createObjectURL(song.coverBlob);return null}
 function songTile(song){const el=document.createElement('button');el.type='button';el.className='song-tile';el.dataset.songId=song.id;el.classList.add(song.kind==='user'?'song-user':'song-official');const cover=document.createElement('div');cover.className='song-cover';if(song.coverBlob||song.coverUrl){const u=song.coverBlob?coverUrl(song):song.coverUrl;cover.style.backgroundImage=`url("${u}")`;if(song.coverBlob)el._coverURL=u}else{cover.textContent=song.kind==='tutorial'?'MB':'♫';cover.classList.add('song-cover-default')}const title=document.createElement('strong');title.textContent=song.title;const meta=document.createElement('small');meta.textContent=`${song.artist||'ユーザー制作'} · BPM ${song.bpm}`;const flag=document.createElement('span');flag.className='song-origin';flag.textContent=song.kind==='user'?'PLAYER ORIGINAL':'OFFICIAL';el.append(cover,flag,title,meta);return el}
@@ -211,37 +233,37 @@ async function playPreview(song){
   const source=previewURL||song.audioUrl;
   const audioEl=previewAudio=new Audio(source);
   const start=Math.max(0,Number(song.preview)||0);
-  audioEl.volume=.45;
+  prepareMedia(audioEl,source);
   audioEl.preload='auto';
   function segmentStart(){return Number.isFinite(audioEl.duration)?Math.min(start,Math.max(0,audioEl.duration-.1)):start}
   function rewind(){if(previewAudio!==audioEl)return;audioEl.currentTime=segmentStart();if(audioEl.paused)audioEl.play().catch(()=>{});}
   audioEl.addEventListener('loadedmetadata',()=>{if(previewAudio===audioEl)audioEl.currentTime=segmentStart()},{once:true});
   // デモは指定開始位置から音源末尾まで再生し、終了時だけ開始位置へ戻る。
   audioEl.addEventListener('ended',rewind);
-  await audioEl.play();
+  await playFaded(audioEl,()=>volumes.fieldBgm/100);
  }catch{notify('試聴には画面を一度タップする必要がある場合があります')}
 }
-async function musicSelect(){
- stopPreview();stopEditorAudio();activeSong=null;
- view(`<section class="song-screen"><div class="song-top"><div class="song-heading-row"><h2>MUSIC SELECT</h2><div class="song-top-actions"><button id="song-settings" class="alt">⚙ 設定</button><button id="back-city" class="alt">街へ戻る</button></div></div><p>J/K：楽曲移動　L：選択　難易度選択で開始</p></div><div class="song-rail" id="song-rail" tabindex="0" aria-label="楽曲一覧"></div><div class="difficulty-pick song-difficulties" id="song-difficulties" hidden><button id="diff-hard" type="button">HARD</button><button id="diff-master" type="button">MASTER</button></div><div class="song-info"><div class="song-selection"><div id="song-detail">ランク — / スコア —</div><p id="difficulty-hint" hidden></p></div><div class="actions"><button id="song-editor" class="alt">＋ 譜面をつくる</button><button id="song-edit" class="alt" hidden>譜面を編集</button></div></div></section>`);
+async function musicSelect(restore=null){
+ const returning=!!restore?.songId;if(!returning)stopPreview();stopEditorAudio();activeSong=null;
+ view(`<section class="song-screen"><div class="song-top"><div class="song-heading-row"><h2>MUSIC SELECT</h2><div class="song-top-actions"><button id="song-settings" class="alt">⚙ 設定</button><button id="back-city" class="alt">街へ戻る</button></div></div><div class="song-help"><p>PC：J/Kで楽曲移動・Lで選択</p><p>スマホ：左右スライドで楽曲移動・タップで選択</p></div></div><div class="song-rail" id="song-rail" tabindex="0" aria-label="楽曲一覧"></div><div class="difficulty-pick song-difficulties" id="song-difficulties" hidden><button id="diff-hard" type="button">HARD</button><button id="diff-master" type="button">MASTER</button></div><div class="song-info"><div class="song-selection"><div id="song-detail">ランク — / スコア —</div><p id="difficulty-hint" hidden></p></div><div class="actions"><button id="song-editor" class="alt">＋ 譜面をつくる</button><button id="song-edit" class="alt" hidden>譜面を編集</button></div></div></section>`);
  let songs=[tutorialSong,bntSong];
  try{songs.push(...(await getSongs()).filter(x=>x.id!=='__tutorial_audio__'))}catch{notify('保存した楽曲を読み込めませんでした')}
  if(!$('#song-rail'))return;
  const rail=$('#song-rail');
  songSelectState={songs,index:0,difficultyOpen:false};
  function available(song){return Object.keys(song.charts||{[song.difficulty||'HARD']:song.notes||CHART})}
- function highlight(index){
+ function highlight(index,keepDemo=false,scroll=true){
   const st=songSelectState;if(!st)return;
   const changed=st.index!==index||activeSong!==songs[index];
   st.index=index;activeSong=songs[index];st.difficultyOpen=false;
   $('#song-difficulties').hidden=true;$('#difficulty-hint').hidden=true;
   [...rail.children].forEach((b,i)=>b.classList.toggle('selected',i===index));
-  const tile=rail.children[index];tile.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+  const tile=rail.children[index];if(scroll)tile.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
   const song=activeSong;
   const bestText=available(song).map(d=>{const best=bestRecord(song.id,d);return `${d}：ランク ${best?best.rank||resultRank(scorePercent(best)):'—'} / スコア ${best?best.score.toLocaleString():'—'}`}).join('\n');
   $('#song-detail').textContent=bestText;
   $('#song-edit').hidden=song.id==='tutorial';
-  if(changed)playPreview(song);
+  if(changed&&!keepDemo)playPreview(song);
  }
  function openDifficulty(){
   if(!songSelectState||!activeSong)return;
@@ -262,24 +284,41 @@ async function musicSelect(){
   tile.addEventListener('click',()=>{if(songSelectState?.index!==i)highlight(i);else openDifficulty()});
  });
  $('#diff-hard').onclick=()=>launch('HARD');$('#diff-master').onclick=()=>launch('MASTER');
- $('#song-settings').onclick=()=>{songSelectState=null;stopPreview();settingsScreen()};
+ $('#song-settings').onclick=()=>{const restore={songId:activeSong.id,difficultyOpen:songSelectState.difficultyOpen};songSelectState=null;settingsScreen(restore)};
  $('#back-city').onclick=()=>{songSelectState=null;stopPreview();city()};
  $('#song-editor').onclick=()=>{songSelectState=null;stopPreview();openEditor()};
  $('#song-edit').onclick=()=>{if(activeSong?.id!=='tutorial'){const song=activeSong;songSelectState=null;stopPreview();openEditor(song)}};
  rail.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();e.stopPropagation();highlight(Math.max(0,Math.min(songs.length-1,songSelectState.index+(e.key==='ArrowRight'?1:-1))))}else if(e.key==='Enter'){e.preventDefault();openDifficulty()}});
- highlight(0);
+ let slide=false,scrollTimer=0,touchX=null;
+ rail.addEventListener('touchstart',e=>{touchX=e.touches[0]?.clientX;slide=false},{passive:true});
+ rail.addEventListener('touchmove',e=>{if(touchX!==null&&Math.abs(e.touches[0].clientX-touchX)>12)slide=true},{passive:true});
+ rail.addEventListener('scroll',()=>{if(!slide)return;clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{if(!rail.isConnected||!songSelectState)return;const center=rail.getBoundingClientRect().left+rail.clientWidth/2;const i=[...rail.children].reduce((best,el,j,all)=>Math.abs(el.getBoundingClientRect().left+el.offsetWidth/2-center)<Math.abs(all[best].getBoundingClientRect().left+all[best].offsetWidth/2-center)?j:best,0);slide=false;if(i!==songSelectState.index)highlight(i,false,false)},120)},{passive:true});
+ rail.addEventListener('touchend',()=>{touchX=null},{passive:true});
+ rail.addEventListener('touchcancel',()=>{touchX=null;slide=false},{passive:true});
+ const idx=returning?songs.findIndex(x=>x.id===restore.songId):-1;
+ highlight(Math.max(0,idx),idx>=0&&!!previewAudio);
+ if(idx>=0&&restore.difficultyOpen)openDifficulty();
 }
-function settingsScreen(){
- stopPreview();songSelectState=null;
- view(`<section class="panel settings-panel"><h2>プレイ設定</h2><div class="setting-rows"><div class="setting-row"><label for="timing-slider">判定タイミング</label><input id="timing-slider" type="range" min="-200" max="200" step="5" value="${timingOffsetMs}"><output id="timing-value" for="timing-slider">${timingOffsetMs>0?'+':''}${timingOffsetMs} ms</output></div><div class="setting-row"><label for="speed-slider">ノーツ速度</label><input id="speed-slider" type="range" min="0.5" max="2" step="0.1" value="${noteSpeed}"><output id="speed-value" for="speed-slider">×${noteSpeed.toFixed(1)}</output></div></div><div class="actions"><button id="timing-reset" class="alt">初期値に戻す</button><button id="settings-back">楽曲選択へ</button></div></section>`);
+function volumeRow(key,label){return `<div class="setting-row"><label for="${key}-slider">${label}</label><input id="${key}-slider" type="range" min="0" max="100" step="1" value="${volumes[key]}"><output id="${key}-value">${volumes[key]}%</output></div>`}
+function bindVolume(key){const slider=$('#'+key+'-slider'),output=$('#'+key+'-value');const update=n=>{volumes[key]=Math.max(0,Math.min(100,Number(n)));slider.value=String(volumes[key]);output.textContent=volumes[key]+'%';if(key==='fieldBgm')updateFieldVolume();savePlaySettings()};slider.oninput=()=>update(slider.value);if(key.endsWith('Se'))slider.onchange=()=>{if(key==='fieldSe')fieldSound();else playHitSample()};return update}
+function settingsScreen(restore){
+ songSelectState=null;
+ view(`<section class="panel settings-panel"><h2>プレイ設定</h2><div class="setting-rows"><div class="setting-row"><label for="timing-slider">判定タイミング</label><input id="timing-slider" type="range" min="-200" max="200" step="5" value="${timingOffsetMs}"><output id="timing-value" for="timing-slider">${timingOffsetMs>0?'+':''}${timingOffsetMs} ms</output></div><div class="setting-row"><label for="speed-slider">ノーツ速度</label><input id="speed-slider" type="range" min="0.5" max="2" step="0.1" value="${noteSpeed}"><output id="speed-value" for="speed-slider">×${noteSpeed.toFixed(1)}</output></div>${volumeRow('playBgm','プレイBGM')}${volumeRow('playSe','プレイSE')}</div><div class="actions"><button id="timing-reset" class="alt">初期値に戻す</button><button id="settings-back">楽曲選択へ</button></div></section>`);
  const slider=$('#timing-slider'),value=$('#timing-value');
  function update(n){timingOffsetMs=Math.max(-200,Math.min(200,Math.round(n/5)*5));slider.value=String(timingOffsetMs);value.textContent=(timingOffsetMs>0?'+':'')+timingOffsetMs+' ms';savePlaySettings()}
  slider.oninput=()=>update(Number(slider.value));
- $('#timing-reset').onclick=()=>{update(0);updateSpeed(1)};
  const speedSlider=$('#speed-slider'),speedValue=$('#speed-value');
  function updateSpeed(n){noteSpeed=Math.max(.5,Math.min(2,Math.round(n*10)/10));speedSlider.value=String(noteSpeed);speedValue.textContent='×'+noteSpeed.toFixed(1);savePlaySettings()}
  speedSlider.oninput=()=>updateSpeed(Number(speedSlider.value));
- $('#settings-back').onclick=musicSelect;
+ const updateBgm=bindVolume('playBgm'),updateSe=bindVolume('playSe');
+ $('#timing-reset').onclick=()=>{update(0);updateSpeed(1);updateBgm(volumeDefaults.playBgm);updateSe(volumeDefaults.playSe)};
+ $('#settings-back').onclick=()=>musicSelect(restore);
+}
+function fieldSettings(position){
+ view(`<section class="panel settings-panel"><h2>フィールド設定</h2><div class="setting-rows">${volumeRow('fieldBgm','フィールドBGM')}${volumeRow('fieldSe','フィールドSE')}</div><div class="actions"><button id="field-reset" class="alt">初期値に戻す</button><button id="field-back">街へ戻る</button></div></section>`,{keepTown:true});
+ const updateBgm=bindVolume('fieldBgm'),updateSe=bindVolume('fieldSe');
+ $('#field-reset').onclick=()=>{updateBgm(volumeDefaults.fieldBgm);updateSe(volumeDefaults.fieldSe)};
+ $('#field-back').onclick=()=>city(position);
 }
 // Song selection takes priority over the general J/K/L menu navigation.
 document.addEventListener('keydown',e=>{
@@ -306,30 +345,116 @@ document.addEventListener('keydown',e=>{
 const ORIGIN={x:300,y:300}, DIR=[[-1,-1],[-1,1],[1,1],[1,-1]].map(([x,y])=>({x:x/Math.SQRT2,y:y/Math.SQRT2}));
 const CHART=[{t:3,l:[0]},{t:4,l:[1]},{t:5,l:[2]},{t:6,l:[3]},{t:7,l:[0]},{t:8,l:[2]},{t:9,l:[1,3],type:'double'},{t:11,l:[0]},{t:12,l:[1]},{t:13,l:[2]},{t:14,l:[3]},{t:15,l:[0,2],type:'double'},{t:17,l:[1],type:'hold',duration:1.5},{t:20,l:[3],type:'hold',duration:1.5},{t:23,l:[0,3],type:'double'},{t:25,l:[1]},{t:26,l:[2]},{t:27,l:[0]},{t:28,l:[3]},{t:29,l:[1,2],type:'double'},{t:31,l:[0]},{t:32,l:[3]}];
 function makeNotes(){const chart=activeSong?.notes||CHART;return chart.flatMap((ev,id)=>ev.l.map(l=>({id,l,t:ev.t,type:ev.type||'tap',duration:ev.duration||0,hit:false,miss:false,held:false,done:false})))}
-function stopGame(){if(game?.countdownTimer)clearInterval(game.countdownTimer);if(game?.resultTimer)clearTimeout(game.resultTimer);stopSongAudio();if(game){game.running=false;game=null}cancelAnimationFrame(raf);raf=0}
+function stopGame(){if(game?.startTimer)clearTimeout(game.startTimer);if(game?.transitionTimer)clearTimeout(game.transitionTimer);if(game?.introEl)game.introEl.remove();if(game?.countdownTimer)clearInterval(game.countdownTimer);if(game?.resultTimer)clearTimeout(game.resultTimer);stopSongAudio();if(game){game.running=false;game=null}cancelAnimationFrame(raf);raf=0}
 function audio(){if(!ctxAudio)ctxAudio=new(window.AudioContext||window.webkitAudioContext)();if(ctxAudio.state==='suspended')ctxAudio.resume();return ctxAudio}
-function tone(freq,when,dur=.1,volume=.06,type='sine'){if(!ctxAudio||ctxAudio.state!=='running')return;const osc=ctxAudio.createOscillator(),gain=ctxAudio.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,when);gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.008);gain.gain.exponentialRampToValueAtTime(.0001,when+dur);osc.connect(gain);gain.connect(ctxAudio.destination);osc.start(when);osc.stop(when+dur+.015)}
+function tone(freq,when,dur=.1,volume=.06,type='sine'){if(!ctxAudio||ctxAudio.state!=='running'||volume<=0)return;const osc=ctxAudio.createOscillator(),gain=ctxAudio.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,when);gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.008);gain.gain.exponentialRampToValueAtTime(.0001,when+dur);osc.connect(gain);gain.connect(ctxAudio.destination);osc.start(when);osc.stop(when+dur+.015)}
+function fieldSound(){try{const ac=audio();if(!volumes.fieldSe)return;tone(560,ac.currentTime,.055,.035*volumes.fieldSe/100,'sine')}catch{}}
+function playHitSample(){if(!volumes.playSe)return;try{const ac=audio();tone(850,ac.currentTime,.11,.07*volumes.playSe/100,'triangle')}catch{}}
+document.addEventListener('click',e=>{const b=e.target.closest('button:not(:disabled)');if(b&&screen.contains(b)&&!game&&!b.closest('.city-controls')&&!b.closest('.editor-screen'))fieldSound()},true);
 // Time-signature events use beat positions relative to the chart start.
 function signatureEvents(song){const raw=Array.isArray(song.timeSignatures)?song.timeSignatures:[];const events=raw.filter(e=>Number.isFinite(Number(e.beat))&&Number(e.beat)>=0&&Number.isInteger(Number(e.beats))&&Number(e.beats)>=2&&Number(e.beats)<=12).map(e=>({beat:Number(e.beat),beats:Number(e.beats)})).sort((a,b)=>a.beat-b.beat);if(!events.length||events[0].beat!==0)events.unshift({beat:0,beats:4});return events.filter((e,i)=>i===0||e.beat!==events[i-1].beat)}
 function measureBeats(song,maxBeat){const events=signatureEvents(song),out=[];let pos=0,idx=0,guard=0;while(pos<=maxBeat&&guard++<20000){out.push(pos);const next=events[idx+1];const size=events[idx].beats;if(next&&pos+size>next.beat+1e-6){pos=next.beat;idx++}else{pos+=size;if(next&&pos>=next.beat-1e-6)idx++}}return out}
-function startGame(song=activeSong||tutorialSong){activeSong=song;stopPreview();audio();view(`<section class="game-shell"><div class="hud"><span class="hud-stat"><small>SCORE</small><strong id="hud-score">0</strong></span><span class="hud-stat"><small>COMBO</small><strong id="hud-combo">0</strong></span><button class="alt" id="pause-btn">Ⅱ PAUSE</button></div><div class="board"><div id="pause-overlay" class="pause-overlay" hidden><div class="pause-heading" id="pause-heading">PAUSE</div><p id="pause-subtitle">Pキー / ボタンで再開</p><button id="resume-btn">再開する</button><button class="alt" id="quit">ライブを終了</button></div><canvas id="game-canvas" width="600" height="600" aria-label="4レーンのリズムゲーム"></canvas></div><div class="touch-controls">${LANE_NAMES.map((n,i)=>`<button data-lane="${i}">${n}</button>`).join('')}</div></section>`);const canvas=$('#game-canvas'),ctx=canvas.getContext('2d');canvas.addEventListener('pointerdown',e=>{if(!game)return;e.preventDefault();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*600/r.width-300,y=(e.clientY-r.top)*600/r.height-300;const angle=Math.atan2(y,x);const lane=(x<0?(y<0?0:1):(y<0?3:2));const distance=Math.hypot(x,y);if(distance<62||distance>260)return;canvas.setPointerCapture(e.pointerId);if(!game.pointerLanes)game.pointerLanes=new Map();game.pointerLanes.set(e.pointerId,lane);press(lane)});const endPointer=e=>{const lane=game?.pointerLanes?.get(e.pointerId);if(lane!==undefined){release(lane);game.pointerLanes.delete(e.pointerId)}};canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('lostpointercapture',endPointer);const img=new Image();img.src=character().sprite;game={running:true,ctx,img,notes:makeNotes(),song,pressed:new Set(),held:new Map(),score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,feedback:'READY?',feedbackAt:0,laneFeedback:Array(4).fill(null),failAt:-100,specialAt:-100,specialName:null,lastBeat:-1,start:ctxAudio.currentTime+.3,scheduledUntil:0,ending:false,clearRate:CLEAR_RATE};$('#quit').onclick=()=>{musicSelect()};$('#pause-btn').onclick=()=>togglePause();$('#resume-btn').onclick=()=>togglePause();document.querySelectorAll('[data-lane]').forEach(b=>{const l=Number(b.dataset.lane);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(l)});b.addEventListener('pointerup',e=>{e.preventDefault();release(l)});b.addEventListener('pointercancel',()=>release(l));b.addEventListener('lostpointercapture',()=>release(l))});if(song.audioBlob||song.audioUrl){songURL=song.audioBlob?URL.createObjectURL(song.audioBlob):null;songAudio=new Audio();songAudio.src=songURL||song.audioUrl; songAudio.addEventListener('error',()=>notify('音源を読み込めません。assets/tutorial.wav を確認してください'),{once:true});songAudio.addEventListener('loadedmetadata',()=>{songAudio.currentTime=Math.max(0,Number(song.chartStart)||0);if(song.chartEnd==null&&!song.duration&&Number.isFinite(songAudio.duration))song.duration=Math.max(1,songAudio.duration-(Number(song.chartStart)||0))},{once:true});songAudio.play().catch(()=>notify('音源を再生できませんでした。assets/tutorial.wav の配置と形式を確認してください'))}raf=requestAnimationFrame(loop)}
+function startGame(song=activeSong||tutorialSong){activeSong=song;stopPreview();audio();view(`<section class="game-shell"><div class="hud"><span class="hud-stat"><small>SCORE</small><strong id="hud-score">0</strong></span><span class="hud-stat"><small>COMBO</small><strong id="hud-combo">0</strong></span><button class="alt" id="pause-btn">Ⅱ PAUSE</button></div><div class="board"><div id="pause-overlay" class="pause-overlay" hidden><div class="pause-heading" id="pause-heading">PAUSE</div><p id="pause-subtitle">Pキー / ボタンで再開</p><button id="resume-btn">再開する</button><button class="alt" id="quit">ライブを終了</button></div><canvas id="game-canvas" width="600" height="600" aria-label="4レーンのリズムゲーム"></canvas></div><div class="touch-controls">${LANE_NAMES.map((n,i)=>`<button data-lane="${i}">${n}</button>`).join('')}</div></section>`);const canvas=$('#game-canvas'),ctx=canvas.getContext('2d');canvas.addEventListener('pointerdown',e=>{if(!game)return;e.preventDefault();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*600/r.width-300,y=(e.clientY-r.top)*600/r.height-300;const angle=Math.atan2(y,x);const lane=(x<0?(y<0?0:1):(y<0?3:2));const distance=Math.hypot(x,y);if(distance<62||distance>260)return;canvas.setPointerCapture(e.pointerId);if(!game.pointerLanes)game.pointerLanes=new Map();game.pointerLanes.set(e.pointerId,lane);press(lane)});const endPointer=e=>{const lane=game?.pointerLanes?.get(e.pointerId);if(lane!==undefined){release(lane);game.pointerLanes.delete(e.pointerId)}};canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('lostpointercapture',endPointer);const img=new Image();img.src=character().sprite;game={running:false,preparing:true,ctx,img,notes:makeNotes(),song,pressed:new Set(),held:new Map(),score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,feedback:'READY?',feedbackAt:0,laneFeedback:Array(4).fill(null),failAt:-100,specialAt:-100,specialName:null,lastBeat:-1,start:ctxAudio.currentTime+.3,scheduledUntil:0,ending:false,clearRate:CLEAR_RATE};$('#quit').onclick=()=>{musicSelect()};$('#pause-btn').onclick=()=>togglePause();$('#resume-btn').onclick=()=>togglePause();document.querySelectorAll('[data-lane]').forEach(b=>{const l=Number(b.dataset.lane);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(l)});b.addEventListener('pointerup',e=>{e.preventDefault();release(l)});b.addEventListener('pointercancel',()=>release(l));b.addEventListener('lostpointercapture',()=>release(l))});const g=game;g.maxScore=g.notes.reduce((sum,n)=>sum+1000+(n.type==='hold'?500:0),0);
+ g.visualStart=performance.now();
+ $('#pause-btn').disabled=true;
+ // The audio element is activated silently inside the difficulty-selection gesture.
+ // On mobile this avoids requiring another tap when the two-second wait is over.
+ let priming=Promise.resolve();
+ if(song.audioBlob||song.audioUrl){
+  songURL=song.audioBlob?URL.createObjectURL(song.audioBlob):null;
+  const el=songAudio=new Audio();el.preload='auto';el.src=songURL||song.audioUrl;prepareMedia(el,el.src);
+  mediaVolume(el,0);
+  el.addEventListener('loadedmetadata',()=>{if(game!==g)return;el.currentTime=Math.max(0,Number(song.chartStart)||0);if(song.chartEnd==null&&!song.duration&&Number.isFinite(el.duration))song.duration=Math.max(1,el.duration-(Number(song.chartStart)||0))},{once:true});
+  // Muted and chart clock frozen until the live actually begins.
+  priming=el.play().then(()=>{if(game===g&&g.preparing){el.pause();el.currentTime=Math.max(0,Number(song.chartStart)||0)}}).catch(()=>{});
+ }
+ const intro=document.createElement('div');intro.className='live-transition';intro.setAttribute('aria-hidden','true');intro.innerHTML='<i></i><i></i><i></i><i></i><div class="transition-grid"></div><div class="transition-scan"></div>';document.body.append(intro);g.introEl=intro;
+ function idleFrame(timestamp){if(game!==g||!g.preparing)return;g.introTime=(timestamp-g.visualStart)/1000;draw(g,0);raf=requestAnimationFrame(idleFrame)}
+ raf=requestAnimationFrame(idleFrame);
+ function startClock(){if(game!==g)return;g.start=ctxAudio.currentTime;g.preparing=false;g.running=true;$('#pause-btn').disabled=false;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+ async function begin(){
+  if(game!==g)return;
+  if(songAudio){
+   const el=songAudio;
+   try{
+    // If preloading was slow, wait for it, then reset to the exact chart origin.
+    await priming;if(game!==g)return;
+    el.currentTime=Math.max(0,Number(song.chartStart)||0);
+    await playFaded(el,()=>volumes.playBgm/100);if(game!==g)return;
+   }catch{if(game!==g)return;notify('音源を再生できませんでした。音源ファイルを確認してください');musicSelect();return}
+  }
+  startClock();
+ }
+ // Count the silent wait only after the cyber reveal finishes.
+ g.transitionTimer=setTimeout(()=>{if(game!==g)return;intro.remove();g.introEl=null;g.startTimer=setTimeout(begin,2000)},540);
+}
 function togglePause(){
- const g=game;if(!g||g.countingDown||g.ending)return;
+ const g=game;if(!g||g.preparing||g.countingDown||g.ending)return;
  const overlay=$('#pause-overlay'),heading=$('#pause-heading'),subtitle=$('#pause-subtitle'),resume=$('#resume-btn');
  if(!g.paused){g.paused=true;g.running=false;cancelAnimationFrame(raf);if(songAudio)songAudio.pause();ctxAudio?.suspend();overlay.hidden=false;overlay.classList.remove('end-result-overlay');heading.textContent='PAUSE';subtitle.textContent='Pキー / ボタンで再開';resume.hidden=false;$('#quit').hidden=false;$('#pause-btn').textContent='▶ RESUME';return}
  g.countingDown=true;resume.hidden=true;$('#quit').hidden=true;subtitle.textContent='READY';let count=3;heading.textContent=String(count);
- g.countdownTimer=setInterval(()=>{if(game!==g){clearInterval(g.countdownTimer);return}count--;if(count>0){heading.textContent=String(count)}else{clearInterval(g.countdownTimer);g.countdownTimer=null;g.countingDown=false;g.paused=false;g.running=true;overlay.hidden=true;$('#pause-btn').textContent='Ⅱ PAUSE';ctxAudio?.resume().then(()=>{if(game!==g)return;if(songAudio)songAudio.play().catch(()=>notify('音源を再開できませんでした'));raf=requestAnimationFrame(loop)})}} ,1000)
+ g.countdownTimer=setInterval(()=>{if(game!==g){clearInterval(g.countdownTimer);return}count--;if(count>0){heading.textContent=String(count)}else{clearInterval(g.countdownTimer);g.countdownTimer=null;g.countingDown=false;g.paused=false;g.running=true;overlay.hidden=true;$('#pause-btn').textContent='Ⅱ PAUSE';ctxAudio?.resume().then(()=>{if(game!==g)return;if(songAudio)playFaded(songAudio,()=>volumes.playBgm/100).catch(()=>notify('音源を再開できませんでした'));raf=requestAnimationFrame(loop)})}} ,1000)
 }
 function now(){const offset=timingOffsetMs/1000;return songAudio?Math.max(0,songAudio.currentTime-(Number(game.song.chartStart)||0)+offset):(game&&ctxAudio?ctxAudio.currentTime-game.start+offset:0)}
-function press(l){const g=game;if(!g||!g.running||g.paused||g.ending||g.pressed.has(l))return;g.pressed.add(l);const t=now();const note=g.notes.filter(n=>n.l===l&&!n.hit&&!n.miss&&Math.abs(n.t-t)<.23).sort((a,b)=>Math.abs(a.t-t)-Math.abs(b.t-t))[0];if(!note)return;note.hit=true;const delta=Math.abs(note.t-t);const points=delta<.085?1000:500;g.score+=points;g.combo++;if([10,30,60,100].includes(g.combo)){g.specialAt=t;g.specialName=g.combo>=30?'jump':'wave'}g.maxCombo=Math.max(g.maxCombo,g.combo);g[points===1000?'perfect':'good']++;g.feedback=points===1000?'PERFECT ✦':'GOOD!';g.feedbackAt=t;g.laneFeedback[l]={text:g.feedback,time:t};if(note.type==='hold'){note.held=true;g.held.set(l,note)}else note.done=true;tone(850,ctxAudio.currentTime,.11,.07,'triangle')}
+function press(l){const g=game;if(!g||!g.running||g.paused||g.ending||g.pressed.has(l))return;g.pressed.add(l);const t=now();const note=g.notes.filter(n=>n.l===l&&!n.hit&&!n.miss&&Math.abs(n.t-t)<.23).sort((a,b)=>Math.abs(a.t-t)-Math.abs(b.t-t))[0];if(!note)return;note.hit=true;const delta=Math.abs(note.t-t);const points=delta<.085?1000:500;g.score+=points;g.combo++;if([10,30,60,100].includes(g.combo)){g.specialAt=t;g.specialName=g.combo>=30?'jump':'wave'}g.maxCombo=Math.max(g.maxCombo,g.combo);g[points===1000?'perfect':'good']++;g.feedback=points===1000?'PERFECT ✦':'GOOD!';g.feedbackAt=t;g.laneFeedback[l]={text:g.feedback,time:t};if(note.type==='hold'){note.held=true;g.held.set(l,note)}else note.done=true;playHitSample()}
 function release(l){const g=game;if(!g||g.paused)return;g.pressed.delete(l);const n=g.held.get(l);if(n){if(now()<n.t+n.duration-.17){n.miss=true;g.combo=0;g.miss++;g.feedback='HOLD MISS';g.feedbackAt=now();g.laneFeedback[l]={text:g.feedback,time:now()};g.failAt=now();g.specialAt=-100}else{g.score+=500;g.feedback='HOLD OK ✦';g.feedbackAt=now();g.laneFeedback[l]={text:g.feedback,time:now()}}n.done=true;g.held.delete(l)}}
 function missNote(g,n,t){if(!n.hit&&!n.miss&&t>n.t+.23){n.miss=true;g.miss++;g.combo=0;g.feedback='MISS';g.feedbackAt=t;g.laneFeedback[n.l]={text:'MISS',time:t};g.failAt=t;g.specialAt=-100}}
 function loop(){const g=game;if(!g||!g.running)return;const t=now();if(t>=(Number.isFinite(Number(g.song.chartEnd))&&Number(g.song.chartEnd)>Number(g.song.chartStart||0)?Number(g.song.chartEnd)-Number(g.song.chartStart||0):(g.song.duration||Math.max(5,...g.notes.map(n=>n.t+n.duration+2))))){beginEnding();return}for(const n of g.notes)missNote(g,n,t);for(const [l,n] of g.held){if(t>=n.t+n.duration){n.done=true;g.score+=500;g.held.delete(l);g.feedback='HOLD OK ✦';g.feedbackAt=t;g.laneFeedback[l]={text:g.feedback,time:t}}}
 const beat=Math.floor(t*(g.song.bpm||120)/60);if(beat>g.lastBeat&&t>=0){g.lastBeat=beat;const btime=g.start+beat*60/(g.song.bpm||120);const scale=[261.63,329.63,392,523.25,440,392,329.63,293.66];/* Tutorial now uses the supplied WAV as its BGM; synthesized backing disabled. */}
 draw(g,t);$('#hud-score').textContent=g.score.toLocaleString();$('#hud-combo').textContent=g.combo.toLocaleString();raf=requestAnimationFrame(loop)}
-function draw(g,t){const c=g.ctx;c.clearRect(0,0,600,600);const cx=300,cy=300;const bg=c.createRadialGradient(cx,cy,20,cx,cy,420);bg.addColorStop(0,'#412362');bg.addColorStop(1,'#0a1025');c.fillStyle=bg;c.fillRect(0,0,600,600);for(let i=0;i<42;i++){const x=(i*139+37)%600,y=(i*229+61)%600;c.fillStyle=`rgba(255,255,255,${.13+.13*Math.sin(t*2+i)})`;c.beginPath();c.arc(x,y,i%4===0?2:1,0,Math.PI*2);c.fill()}
+// Rank FX are based on the earned score divided by the entire chart's maximum score.
+function liveRank(g){return resultRank(g.maxScore?Math.min(100,g.score/g.maxScore*100):0)}
+function drawStage(g,t){
+ const c=g.ctx,rank=liveRank(g),level=['D','C','B','A','AA','S'].indexOf(rank),gold=rank==='S';
+ const bg=c.createRadialGradient(300,265,10,300,300,425);
+ bg.addColorStop(0,gold?'#c89028':level>=4?'#78306c':level>=3?'#532e86':'#412362');
+ bg.addColorStop(.55,gold?'#73501a':level>=2?'#21295b':'#282044');
+ bg.addColorStop(1,gold?'#302112':'#0a1025');
+ c.fillStyle=bg;c.fillRect(0,0,600,600);
+ c.save();
+ // Beams and moving stars stay behind the lanes and the idol.
+ if(level>=2){
+  for(let i=0;i<(level>=3?6:4);i++){
+   const angle=i*Math.PI/3+t*.10;
+   c.save();c.translate(300,300);c.rotate(angle);c.fillStyle=gold?'#ffe39418':i%2?'#59aeff14':'#ed75fd17';
+   c.beginPath();c.moveTo(0,0);c.lineTo(-85,-470);c.lineTo(85,-470);c.closePath();c.fill();c.restore();
+  }
+ }
+ const count=[30,48,65,86,96,100][Math.max(0,level)];
+ for(let i=0;i<count;i++){
+  const x=(i*139+37)%600,y=(i*229+61)%600,r=i%5===0?2.4:1.1;
+  c.globalAlpha=.12+.20*(.5+.5*Math.sin(t*2+i));
+  c.fillStyle=gold?'#fff0ab':i%3===0?'#bdf4ff':'#fff';
+  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+  if(level>=3&&i%9===0){c.fillRect(x-r*2.3,y-.65,r*4.6,1.3);c.fillRect(x-.65,y-r*2.3,1.3,r*4.6)}
+ }
+ if(level>=4){
+  const colors=gold?['#ffe793','#fff0ca','#ffce59','#ffffff']:['#ff83cc','#70e8ff','#e6c1ff','#fff0a5','#a7f7cb'];
+  for(let i=0;i<(gold?66:45);i++){
+   const x=((i*137.51+t*(10+i%6*3))%640)-20;
+   const y=((i*78.37+t*(33+i%8*6))%680)-40;
+   if(Math.hypot(x-300,y-300)<110)continue;
+   const w=4+i%5,h=7+i%7;
+   c.save();c.translate(x+10*Math.sin(t*1.6+i),y);c.rotate(t*(.6+i%4*.27)+i);
+   c.globalAlpha=.38+.34*Math.abs(Math.sin(t*1.5+i));c.fillStyle=colors[i%colors.length];c.fillRect(-w/2,-h/2,w*Math.max(.25,Math.abs(Math.cos(t*2+i))),h);c.restore();
+  }
+ }
+ if(gold){
+  for(let i=0;i<14;i++){
+   const x=((i*193+t*(12+i%4*3))%660)-30,y=((i*79+t*(21+i%5*5))%720)-60;
+   if(Math.hypot(x-300,y-300)<135)continue;
+   c.save();c.translate(x,y);c.rotate(Math.sin(t+i)*.55);
+   c.globalAlpha=.60;c.lineWidth=5;c.strokeStyle='#a8b8cf';c.beginPath();c.moveTo(0,-28);
+   c.bezierCurveTo(20,-12,-18,4,5,28);c.stroke();
+   c.globalAlpha=.92;c.lineWidth=2;c.strokeStyle='#ffffff';c.stroke();c.restore();
+  }
+ }
+ c.restore();
+}
+function draw(g,t){const c=g.ctx;c.clearRect(0,0,600,600);const cx=300,cy=300;drawStage(g,g.preparing?(g.introTime||0):t);
 DIR.forEach((d,l)=>{const far=330,near=105;c.lineCap='round';c.strokeStyle='#8c83ff30';c.lineWidth=54;c.beginPath();c.moveTo(cx+d.x*near,cy+d.y*near);c.lineTo(cx+d.x*far,cy+d.y*far);c.stroke();c.strokeStyle='#b2eaff90';c.lineWidth=2;c.stroke();const x=cx+d.x*near,y=cy+d.y*near;c.shadowColor='#aefaff';c.shadowBlur=20;c.strokeStyle='#e2faff';c.lineWidth=5;c.beginPath();c.arc(x,y,31,0,Math.PI*2);c.stroke();c.shadowBlur=0;c.fillStyle='#fff';c.font='bold 22px system-ui';c.textAlign='center';c.fillText('EFJI'[l],x,y+8)});
 // Faint measure boundaries travel toward the judgment rings on every lane.
+if(!g.preparing){
 const travel=noteTravelSeconds(g.song),beatDuration=60/(g.song.bpm||120);
 for(const barBeat of measureBeats(g.song,Math.max(0,(t+travel)/beatDuration)+1)){
  const dt=barBeat*beatDuration-t;if(dt<0||dt>travel)continue;
@@ -340,11 +465,12 @@ for(const barBeat of measureBeats(g.song,Math.max(0,(t+travel)/beatDuration)+1))
  c.restore();
 }
 for(const n of g.notes){if(n.done||n.miss)continue;const dt=n.t-t;if(dt>travel||(dt<-.23&&!(n.type==='hold'&&n.held&&t<n.t+n.duration)))continue;const d=DIR[n.l],dist=n.type==='hold'&&n.hit?105:105+Math.max(0,dt)/travel*245,x=cx+d.x*dist,y=cy+d.y*dist;let col=n.type==='hold'?'#ffdb53':n.type==='double'?'#4fdfff':'#ff70d9';if(n.type==='hold'){const remaining=n.hit?Math.max(0,n.t+n.duration-t):n.duration;const endDist=dist+Math.min(remaining/travel*245,245);c.strokeStyle='#ffdd6288';c.lineWidth=20;c.beginPath();c.moveTo(x,y);c.lineTo(cx+d.x*endDist,cy+d.y*endDist);c.stroke()}if(n.type==='double'){const other=g.notes.find(k=>k.id===n.id&&k.l!==n.l&&!k.done&&!k.miss);if(other){const od=DIR[other.l],ox=cx+od.x*dist,oy=cy+od.y*dist;c.strokeStyle='#66e9ff88';c.lineWidth=6;c.beginPath();c.moveTo(x,y);c.lineTo(ox,oy);c.stroke()}}c.save();c.shadowColor=col;c.shadowBlur=26;c.fillStyle='#18112e';c.beginPath();c.arc(x,y+5,27,0,Math.PI*2);c.fill();c.shadowBlur=13;const gem=c.createRadialGradient(x-9,y-11,1,x+6,y+9,30);gem.addColorStop(0,'#ffffff');gem.addColorStop(.18,col);gem.addColorStop(.62,col);gem.addColorStop(1,'#4c164e');c.fillStyle=gem;c.beginPath();c.arc(x,y,25,0,Math.PI*2);c.fill();c.shadowBlur=0;/* Thin rim only: no thick outline around notes. */ c.strokeStyle='rgba(255,255,255,.38)';c.lineWidth=.8;c.beginPath();c.arc(x,y,23,0,Math.PI*2);c.stroke();c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.ellipse(x-9,y-11,8,4,-.6,0,Math.PI*2);c.fill();for(let q=0;q<4;q++){const a=t*2+q*Math.PI/2;const sx=x+Math.cos(a)*20,sy=y+Math.sin(a)*20;c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1.5;c.beginPath();c.moveTo(sx-5,sy);c.lineTo(sx+5,sy);c.moveTo(sx,sy-5);c.lineTo(sx,sy+5);c.stroke()}c.restore()}
+}
 // Character performance: music-synchronized bounce and combo-triggered celebrations.
 const ch=character(),anims=ch.animations,bpm=g.song.bpm||120,beatSeconds=60/bpm;
 const phase=((Math.max(0,t)/beatSeconds)%1),pulse=Math.sin(phase*Math.PI);
 const failElapsed=t-g.failAt,specialElapsed=t-g.specialAt;
-let anim=anims.idle,animTime=Math.max(0,t),special=false;
+let anim=anims.idle,animTime=g.preparing?(g.introTime||0):Math.max(0,t),special=false;
 if(failElapsed>=0&&failElapsed<.85){anim=anims.fail;animTime=failElapsed;special=true}
 else if(specialElapsed>=0&&specialElapsed<.75){anim=anims[g.specialName]||anims.wave;animTime=specialElapsed;special=true}
 else if(g.combo>=30){anim=anims.wait;animTime=Math.max(0,t)}
@@ -357,8 +483,8 @@ if(img.complete&&img.naturalWidth){
  c.save();c.translate(cx,334-bounce);c.rotate(sway);
  c.drawImage(img,frame*fw,anim.row*fh,fw,fh,-65,-141,130,141);c.restore();
  if(g.combo>=10&&t>=0&&!special){c.save();c.globalAlpha=.4+.2*pulse;c.fillStyle='#ffb8ee';for(let k=0;k<3;k++){const a=t*1.8+k*Math.PI*2/3;c.beginPath();c.arc(cx+Math.cos(a)*75,263+Math.sin(a)*65,2.5,0,Math.PI*2);c.fill()}c.restore()}
-}else{c.fillStyle='#ff8bdc';c.font='bold 20px system-ui';c.textAlign='center';c.fillText(ch.name,cx,cy)}if(g.combo>0){c.save();c.textAlign='center';c.shadowColor='#ff52c5';c.shadowBlur=14;c.fillStyle='#fff';c.font='900 42px Impact, sans-serif';c.fillText(String(g.combo),cx,150);c.font='900 16px Impact, sans-serif';c.fillText('COMBO',cx,172);c.restore()}for(let l=0;l<4;l++){const f=g.laneFeedback[l];if(!f)continue;const age=t-f.time;if(age<0||age>.48){g.laneFeedback[l]=null;continue;}const d=DIR[l],px=cx+d.x*145,py=cy+d.y*145-35;c.save();c.globalAlpha=Math.max(0,1-age/.48);c.textAlign='center';c.font='900 20px Impact, sans-serif';c.fillStyle=f.text.includes('MISS')?'#ff658a':'#fff';c.shadowColor='#ff54c9';c.shadowBlur=12;c.fillText(f.text,px,py);c.restore()}if(t<3&&t>0){c.fillStyle='#fff';c.font='bold 28px system-ui';c.fillText(`${Math.ceil(3-t)}`,cx,430)}}
-function beginEnding(){const g=game;if(!g||g.ending)return;g.ending=true;g.running=false;cancelAnimationFrame(raf);for(const n of g.notes){if(!n.hit&&!n.miss){n.miss=true;g.miss++}else if(n.type==='hold'&&n.held&&!n.done&&!n.miss){n.miss=true;g.miss++;n.done=true}}const total=g.notes.length;const hit=g.notes.filter(n=>n.hit&&!n.miss).length;g.clearRate=total?hit/total:0;g.cleared=g.clearRate>=CLEAR_RATE;const overlay=$('#pause-overlay');overlay.hidden=false;overlay.classList.add('end-result-overlay');$('#pause-heading').textContent=g.cleared?'GAME CLEAR':'FAILED';$('#pause-subtitle').textContent='';$('#resume-btn').hidden=true;$('#quit').hidden=true;$('#pause-btn').disabled=true;const startVolume=songAudio?.volume??1;const fadeStart=performance.now();function fade(time){if(game!==g)return;const progress=Math.min(1,(time-fadeStart)/1200);if(songAudio)songAudio.volume=startVolume*(1-progress);if(progress<1)requestAnimationFrame(fade);else{if(songAudio)songAudio.pause();g.resultTimer=setTimeout(()=>{if(game===g)finish()},900)}}requestAnimationFrame(fade)}
+}else{c.fillStyle='#ff8bdc';c.font='bold 20px system-ui';c.textAlign='center';c.fillText(ch.name,cx,cy)}if(g.combo>0){c.save();c.textAlign='center';c.shadowColor='#ff52c5';c.shadowBlur=14;c.fillStyle='#fff';c.font='900 42px Impact, sans-serif';c.fillText(String(g.combo),cx,150);c.font='900 16px Impact, sans-serif';c.fillText('COMBO',cx,172);c.restore()}for(let l=0;l<4;l++){const f=g.laneFeedback[l];if(!f)continue;const age=t-f.time;if(age<0||age>.48){g.laneFeedback[l]=null;continue;}const d=DIR[l],px=cx+d.x*145,py=cy+d.y*145-35;c.save();c.globalAlpha=Math.max(0,1-age/.48);c.textAlign='center';c.font='900 20px Impact, sans-serif';c.fillStyle=f.text.includes('MISS')?'#ff658a':'#fff';c.shadowColor='#ff54c9';c.shadowBlur=12;c.fillText(f.text,px,py);c.restore()}}
+function beginEnding(){const g=game;if(!g||g.ending)return;g.ending=true;g.running=false;cancelAnimationFrame(raf);for(const n of g.notes){if(!n.hit&&!n.miss){n.miss=true;g.miss++}else if(n.type==='hold'&&n.held&&!n.done&&!n.miss){n.miss=true;g.miss++;n.done=true}}const total=g.notes.length;const hit=g.notes.filter(n=>n.hit&&!n.miss).length;g.clearRate=total?hit/total:0;g.cleared=g.clearRate>=CLEAR_RATE;const overlay=$('#pause-overlay');overlay.hidden=false;overlay.classList.add('end-result-overlay');$('#pause-heading').textContent=g.cleared?'GAME CLEAR':'FAILED';$('#pause-subtitle').textContent='';$('#resume-btn').hidden=true;$('#quit').hidden=true;$('#pause-btn').disabled=true;cancelFade(songAudio);const startVolume=currentVolume(songAudio);const fadeStart=performance.now(),endT=now();function celebrate(time){if(game!==g)return;draw(g,endT+(time-fadeStart)/1000);raf=requestAnimationFrame(celebrate)}raf=requestAnimationFrame(celebrate);function fade(time){if(game!==g)return;const progress=Math.min(1,(time-fadeStart)/1200);if(songAudio)mediaVolume(songAudio,startVolume*(1-progress));if(progress<1)requestAnimationFrame(fade);else{if(songAudio)songAudio.pause();g.resultTimer=setTimeout(()=>{if(game===g)finish()},900)}}requestAnimationFrame(fade)}
 function finish(){
  const g=game;if(!g)return;g.running=false;
  const maxScore=g.notes.reduce((sum,n)=>sum+1000+(n.type==='hold'?500:0),0);

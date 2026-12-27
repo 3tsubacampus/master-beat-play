@@ -279,3 +279,40 @@ main:has(.song-screen){height:calc(100dvh - 64px);min-height:0;overflow:hidden;p
 .song-info{flex:none;flex-wrap:nowrap;align-items:center}
 .song-info .actions{flex:none}
 @media(max-width:650px){.song-top,.song-info{padding-inline:10px}.song-top-actions button{font-size:11px;padding:6px 7px}.song-heading-row{gap:4px}.song-info .actions{width:auto}.song-info button{font-size:11px;padding:7px 9px}.song-rail{gap:14px}.song-tile strong{font-size:13px}.song-tile small{font-size:10px}}
+
+/* v44: compact settings, field controls and individually animated idols */
+.town-settings-btn{position:absolute;top:clamp(8px,2vh,15px);right:clamp(10px,3vw,30px);z-index:10;padding:7px 14px;background:#263b40e8!important;color:#fff;border-color:#e8f3d4;box-shadow:0 3px 0 #172e36!important;font-size:clamp(12px,2.8vw,16px)}
+.office-screen{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;min-height:0;padding:clamp(22px,5vh,42px) 8px 8px}
+.office-heading{position:absolute;top:8px;left:clamp(12px,3vw,30px);margin:0;font-size:clamp(19px,4vw,32px);font-weight:900;line-height:1.2}
+.office-screen .panel{max-width:min(760px,100%);max-height:100%;min-height:0}
+.portrait-live{animation:none!important;flex:none}
+.portrait-live[role=button]{cursor:pointer;touch-action:manipulation}
+.portrait-live[role=button]:focus-visible{outline:2px solid #a5eaff;outline-offset:4px;border-radius:10px}
+.song-help{display:flex;flex-direction:column;gap:2px;min-width:0}
+.song-top .song-help p{font-size:clamp(9px,2.7vw,14px);white-space:nowrap;line-height:1.25;margin:0;color:#e3def2}
+.panel.settings-panel .setting-row{grid-template-columns:minmax(105px,1fr) minmax(65px,1.65fr) minmax(45px,.65fr)}
+@media(max-height:480px){
+ .panel.settings-panel{padding:8px 12px}
+ .settings-panel h2{font-size:18px;margin:0 0 5px}
+ .settings-panel .setting-row{min-height:28px;padding:2px 0}
+ .settings-panel .setting-rows{gap:2px}
+ .settings-panel .actions{margin-top:5px}
+ .settings-panel .actions button{padding:5px 10px}
+ .office-screen{padding-top:24px}
+ .office-heading{top:4px;font-size:18px}
+}
+
+/* v45: fast cyber shutter reveal, no flashing or countdown */
+.live-transition{position:fixed;inset:0;z-index:1000;pointer-events:none;overflow:hidden;isolation:isolate;background:#071023;animation:live-reveal .54s cubic-bezier(.55,0,.25,1) both}
+.live-transition>i{position:absolute;display:block;height:25%;width:125%;left:-12.5%;background:linear-gradient(100deg,#081126 15%,#132f55 65%,#53e9ff 95%,#f0ffff 100%);border-right:4px solid #81f6ff;box-shadow:0 0 22px #27dfff88}
+.live-transition>i:nth-child(1){top:0;animation:live-shutter .51s .01s both}
+.live-transition>i:nth-child(2){top:25%;animation:live-shutter .51s .035s both;background:linear-gradient(100deg,#10132e 15%,#48235b 65%,#f264ed 95%,#fff 100%)}
+.live-transition>i:nth-child(3){top:50%;animation:live-shutter .51s .015s both}
+.live-transition>i:nth-child(4){top:75%;animation:live-shutter .51s .03s both;background:linear-gradient(100deg,#10132e 15%,#48235b 65%,#f264ed 95%,#fff 100%)}
+.transition-grid{position:absolute;inset:-30%;transform:rotate(-20deg);background:repeating-linear-gradient(0deg,#5df1ff30 0 1px,transparent 1px 24px),repeating-linear-gradient(90deg,#5df1ff25 0 1px,transparent 1px 24px);animation:live-grid .54s ease-out both}
+.transition-scan{position:absolute;top:0;bottom:0;width:4px;left:0;background:#d6ffff;box-shadow:0 0 24px 5px #00c9ff;animation:live-scan .54s ease-in-out both}
+@keyframes live-shutter{0%,18%{transform:translateX(0)}100%{transform:translateX(112%)}}
+@keyframes live-reveal{0%,30%{background:#071023}70%,100%{background:transparent}}
+@keyframes live-grid{0%{opacity:.6;translate:-5% 0}100%{opacity:0;translate:15% 0}}
+@keyframes live-scan{0%{left:0;opacity:0}20%{opacity:.85}90%{opacity:.75}100%{left:100%;opacity:0}}
+@media(prefers-reduced-motion:reduce){.live-transition{animation:live-reveal .54s linear both}.live-transition>i,.transition-grid,.transition-scan{display:none}}
