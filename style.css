@@ -316,3 +316,17 @@ main:has(.song-screen){height:calc(100dvh - 64px);min-height:0;overflow:hidden;p
 @keyframes live-grid{0%{opacity:.6;translate:-5% 0}100%{opacity:0;translate:15% 0}}
 @keyframes live-scan{0%{left:0;opacity:0}20%{opacity:.85}90%{opacity:.75}100%{left:100%;opacity:0}}
 @media(prefers-reduced-motion:reduce){.live-transition{animation:live-reveal .54s linear both}.live-transition>i,.transition-grid,.transition-scan{display:none}}
+
+/* v48: keep the town sprite free of native mobile tap/selection rectangles. */
+.city-screen .city-player{
+ -webkit-tap-highlight-color:transparent;
+ -webkit-touch-callout:none;
+ -webkit-user-select:none;
+ user-select:none;
+ outline:none;
+}
+.city-screen .city-player:focus,.city-screen .city-player:focus-visible,.city-screen .city-player:active{
+ outline:none;
+ box-shadow:none;
+ -webkit-tap-highlight-color:transparent;
+}

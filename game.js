@@ -30,8 +30,24 @@ function cancelFade(el){if(el){cancelAnimationFrame(mediaFades.get(el)||0);media
 function fadeIn(el,target,duration=350,curve=1){cancelFade(el);const start=performance.now();mediaVolume(el,0);function step(t){if(el.paused){mediaFades.delete(el);return}const f=Math.max(0,Math.min(1,(t-start)/duration));mediaVolume(el,target()*Math.pow(f,curve));if(f<1)mediaFades.set(el,requestAnimationFrame(step));else mediaFades.delete(el)}mediaFades.set(el,requestAnimationFrame(step))}
 function playFaded(el,target,duration=350,curve=1){cancelFade(el);mediaVolume(el,0);return el.play().then(()=>{if(!el.paused)fadeIn(el,target,duration,curve)})}
 function updateFieldVolume(){for(const el of [townBgm,previewAudio])if(el){cancelFade(el);mediaVolume(el,volumes.fieldBgm/100)}}
-function stopTownBgm(){if(townBgm){cancelFade(townBgm);townBgm.pause();townBgm.currentTime=0}}
-function playTownBgm(){if(!townBgm){townBgm=new Audio("assets/town.m4a");townBgm.loop=true;prepareMedia(townBgm,townBgm.src);townBgm.addEventListener("error",()=>{})}if(townBgm.paused){try{audio()}catch{}playFaded(townBgm,()=>volumes.fieldBgm/100).catch(()=>{})}}
+// Dispose of the old audio element so a pending seek or play cannot leak
+// a fragment of its previous playback position on the next town entry.
+function stopTownBgm(){
+ const old=townBgm;townBgm=null;if(!old)return;
+ cancelFade(old);mediaVolume(old,0);old.pause();
+ const gain=mediaGains.get(old);if(gain){try{gain.disconnect()}catch{}mediaGains.delete(old)}
+ old.removeAttribute('src');try{old.load()}catch{}
+}
+function playTownBgm(){
+ stopTownBgm();
+ // Every visit starts on a new element, whose initial position is exactly zero.
+ const el=townBgm=new Audio("assets/town.m4a");el.loop=true;el.preload='auto';
+ el.addEventListener("error",()=>{});
+ prepareMedia(el,el.src);
+ mediaVolume(el,0);
+ try{audio()}catch{}
+ playFaded(el,()=>volumes.fieldBgm/100).catch(()=>{});
+}
 let portraitRaf=0;
 function view(html,{keepTown=false}={}){cancelAnimationFrame(portraitRaf);if(homeKeyHandler){document.removeEventListener('keydown',homeKeyHandler);homeKeyHandler=null}if(!keepTown)stopTownBgm();stopGame();if(cityState){cancelAnimationFrame(cityState.raf);cityState=null}screen.innerHTML=html;userLabel()}
 function animatePortrait(interactive=false){
@@ -63,6 +79,7 @@ function city(position=null){
  const buildings=[...map.querySelectorAll('.town-building')];
  const jump=()=>{if(cityState&&cityState.jumpAt===null){cityState.jumpAt=performance.now();fieldSound()}};
  player.addEventListener('click',e=>{e.stopPropagation();jump()});
+ player.addEventListener('contextmenu',e=>e.preventDefault());
  player.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();jump()}});
  player.style.backgroundImage=`url("${character().sprite}")`;
  player.style.backgroundSize=`${character().columns*100}% ${character().rows*100}%`;
