@@ -33,10 +33,11 @@ const mediaGains=new WeakMap(),mediaFades=new WeakMap(),mediaLevels=new WeakMap(
 const LOUDNESS_TARGET=-20;
 const BUNDLED_LOUDNESS={"assets/potion.wav":{"lufs":-20.85,"peakDb":-2.43,"truePeak":true},"assets/Brand New Theater!.m4a":{"lufs":-5.64,"peakDb":2.61,"truePeak":true},"assets/seishun.mp3":{"lufs":-11.42,"peakDb":2.26,"truePeak":true},"assets/cipher.mp3":{"lufs":-4.9,"peakDb":2.95,"truePeak":true},"assets/tutorial.wav":{"lufs":-10.72,"peakDb":0.16,"truePeak":true}};
 function validLoudness(v){return v&&Number.isFinite(v.lufs)&&Number.isFinite(v.peakDb)}
-function normalizationGain(info){
+const SONG_GAIN_ADJUST_DB={'assets/official-hoshifuru.m4a':6,'assets/official-kamen.m4a':2.5};
+function normalizationGain(info,song){
  if(!validLoudness(info))return Math.pow(10,-12/20);
  const peakLimit=info.truePeak?-1.2:-2;
- return Math.pow(10,Math.min(LOUDNESS_TARGET-info.lufs,peakLimit-info.peakDb,12)/20);
+ return Math.pow(10,Math.min(LOUDNESS_TARGET-info.lufs+(SONG_GAIN_ADJUST_DB[song?.audioUrl]||0),peakLimit-info.peakDb,12)/20);
 }
 function prepareMedia(el,source){
  if(mediaGains.has(el))return;
@@ -90,12 +91,12 @@ async function cacheSavedLoudness(song,info){
 }
 function applySongNormalization(el,song,persistAnalysis=true){
  const token=Symbol();mediaAnalysisToken.set(el,token);
- const known=songLoudness(song);mediaNormalization.set(el,normalizationGain(known));mediaVolume(el,currentVolume(el));
+ const known=songLoudness(song);mediaNormalization.set(el,normalizationGain(known,song));mediaVolume(el,currentVolume(el));
  if(known)return Promise.resolve(known);
  return ensureSongLoudness(song).then(info=>{
   if(info&&persistAnalysis)cacheSavedLoudness(song,info);
   if(mediaAnalysisToken.get(el)!==token)return info;
-  if(info){mediaNormalization.set(el,normalizationGain(info));mediaVolume(el,currentVolume(el))}
+  if(info){mediaNormalization.set(el,normalizationGain(info,song));mediaVolume(el,currentVolume(el))}
   return info;
  });
 }
@@ -391,7 +392,7 @@ function city(position=null){
 function office(){view(`<section class="office-screen"><h2 class="office-heading">事務所</h2><div class="panel">${portrait()}<p>現在のアイドル：${character().name}</p><div class="actions"><button id="switch">キャラを変更</button><button class="alt" id="city">街へ戻る</button><button class="alt" id="title">タイトルに戻る</button></div></div></section>`);animatePortrait();$('#switch').onclick=choose;$('#city').onclick=city;$('#title').onclick=title}
 function home(){
  view(`<section class="home-room studio-room" aria-label="プロデューサーの自室">
-  <div class="studio-wall" aria-hidden="true"></div><div class="studio-floor" aria-hidden="true"></div>
+  <div class="studio-wall" aria-hidden="true"></div><div class="studio-floor" aria-hidden="true"></div><div class="studio-side-wall" aria-hidden="true"></div>
   <div class="room-title">MY ROOM <small id="room-owner"></small></div>
   <div class="studio-scene">
    <div class="studio-window" aria-hidden="true"><i></i></div>
@@ -399,7 +400,7 @@ function home(){
    <div class="studio-rug" aria-hidden="true"></div>
    <div class="studio-bed" aria-hidden="true"><i class="bed-head"></i><i class="bed-base"></i><i class="bed-mattress"></i><i class="bed-pillow"></i><i class="bed-quilt"></i></div>
    <div class="studio-desk" aria-hidden="true"><i class="desk-top"></i><i class="desk-left"></i><i class="desk-right"></i><i class="desk-drawer"></i></div>
-   <div class="studio-chair" aria-hidden="true"><i></i><b></b><em></em></div>
+   <div class="studio-chair" aria-hidden="true"><i></i><b></b><em></em></div><div class="studio-nightstand" aria-hidden="true"><i></i><b></b></div>
    <button class="room-item room-computer" id="home-ranking" aria-label="パソコン：楽曲別ランキング"><i class="pc-monitor"><i></i></i><i class="pc-stand"></i><i class="pc-keyboard"></i><span>楽曲別ランキング</span></button>
    <button class="room-item room-notebook" id="rename" aria-label="手帳：名前を変更"><i class="notebook-cover"><i></i></i><span>名前を変更</span></button>
    <button class="room-item room-door" id="city" aria-label="部屋のドア：街へ戻る"><i class="door-frame"></i><i class="door-panel"></i><i class="door-knob"></i><span>街へ戻る</span></button>
@@ -455,7 +456,7 @@ function memoryResetScreen(){
    });
    // Current rankings live in the same local save; no public server is connected.
    localStorage.removeItem(STORE);localStorage.removeItem(SETTINGS_KEY);
-   save={name:'',character:'ayumu',records:[]};selected=0;activeSong=null;songSelectState=null;officialDrafts=Object.create(null);
+   save={name:'',character:'ayumu',records:[]};selected=0;activeSong=null;songSelectState=null;officialDrafts=Object.create(null);officialFileHandle=null;
    timingOffsetMs=0;noteSpeed=1;Object.assign(volumes,volumeDefaults);
    title();
   }catch{
@@ -492,6 +493,17 @@ const OFFICIAL_BASE=[tutorialSong,bntSong,...(typeof EXTRA_OFFICIAL_SONGS==='und
 let officialEdits=Object.create(null),officialDrafts=Object.create(null),officialBackup=Object.create(null),officialDiskSignature=null;
 let officialRecovered=false;
 const OFFICIAL_PENDING_ID='__official_saved_pending__';
+const OFFICIAL_HANDLE_ID='__official_file_handle__:'+location.pathname;
+let officialFileHandle=null;
+async function forgetOfficialFileHandle(){
+ officialFileHandle=null;
+ try{await deleteSong(OFFICIAL_HANDLE_ID)}catch{}
+}
+async function rememberOfficialFileHandle(handle){
+ officialFileHandle=handle;
+ try{await putSong({id:OFFICIAL_HANDLE_ID,kind:'internal',handle})}catch{}
+}
+
 const OFFICIAL_RESUME_KEY='masterbeat_official_save_resume_v1';
 function clearOfficialResume(){try{sessionStorage.removeItem(OFFICIAL_RESUME_KEY)}catch{}}
 function rememberOfficialResume(data){try{sessionStorage.setItem(OFFICIAL_RESUME_KEY,JSON.stringify({...data,at:Date.now()}))}catch{}}
@@ -532,6 +544,7 @@ function cleanOfficialData(data){
 async function loadOfficialEdits(){
  let diskLoaded=false;try{const r=await fetch(OFFICIAL_FILE,{cache:'no-store'});if(!r.ok)throw Error('公式譜面ファイルがありません');officialEdits=cleanOfficialData(await r.json());officialDiskSignature=officialFileSignature(officialEdits);diskLoaded=true}catch{officialEdits=Object.create(null);officialDiskSignature=null}
  if(LOCAL_OFFICIAL_EDITOR)try{
+  try{const savedHandle=(await getSong(OFFICIAL_HANDLE_ID))?.handle;if(savedHandle?.kind==='file'&&savedHandle.name==='official-charts.json')officialFileHandle=savedHandle}catch{}
   const pending=await getSong(OFFICIAL_PENDING_ID);
   officialDrafts=Object.create(null);officialRecovered=false;
   if(pending?.data){
@@ -589,13 +602,19 @@ async function saveOfficialChart(song,otherDrafts={},changedDifficulties=null,re
  let fileData=currentOfficialEdits(),handle=null;
  const types=[{description:'公式譜面ファイル',accept:{'application/json':['.json']}}];
  if(typeof window.showSaveFilePicker==='function'){
-  handle=await window.showSaveFilePicker({id:'masterbeat-official-charts',suggestedName:'official-charts.json',types});
+  if(officialFileHandle){
+   const opts={mode:'readwrite'};
+   const permission=await officialFileHandle.queryPermission(opts);
+   if(permission!=='granted'&&await officialFileHandle.requestPermission(opts)!=='granted')throw Error('保存先への書き込みが許可されていません。「保存先を変更」で再設定できます。');
+   handle=officialFileHandle;
+  }else handle=await window.showSaveFilePicker({id:'masterbeat-official-charts',suggestedName:'official-charts.json',types});
  }
  if(handle){
   if(handle.name!=='official-charts.json')throw Error('assets/official-charts.json を選んでください');
-  const raw=await (await handle.getFile()).text();
+  let raw;
+  try{raw=await (await handle.getFile()).text()}catch{throw Error('保存先を読み込めません。「保存先を変更」で再設定してください。')}
   const diskData=raw.trim()?cleanOfficialData(JSON.parse(raw)):Object.create(null);
-  if(Object.keys(diskData).length&&officialFileSignature(diskData)!==officialDiskSignature)throw Error('公式譜面ファイルが読み込み時と異なります。ページを再読み込みしてから保存してください');
+  if((Object.keys(diskData).length||handle===officialFileHandle&&officialDiskSignature!==null)&&officialFileSignature(diskData)!==officialDiskSignature)throw Error('公式譜面ファイルが読み込み時と異なります。保存先を確認するか、ページを再読み込みしてから保存してください');
   fileData=Object.keys(diskData).length?diskData:currentOfficialEdits();
   for(const [id,entry] of Object.entries(officialDrafts))fileData[id]={...fileData[id],...entry};
  }
@@ -603,6 +622,7 @@ async function saveOfficialChart(song,otherDrafts={},changedDifficulties=null,re
  fileData=cleanOfficialData({format:OFFICIAL_FORMAT,songs:fileData});
  const output=JSON.stringify({format:OFFICIAL_FORMAT,songs:fileData},null,2);
  if(handle){
+  await rememberOfficialFileHandle(handle);
   const writer=await handle.createWritable();
   try{
    await writer.write(output);
@@ -632,7 +652,7 @@ function stopPreview(){if(previewAudio){disposeMedia(previewAudio);previewAudio.
 function stopSongAudio(){if(songAudio){disposeMedia(songAudio);songAudio.pause();songAudio.src='';songAudio=null}if(songURL){URL.revokeObjectURL(songURL);songURL=null}}
 function stopEditorAudio(){editorState?.cleanup?.();if(editorAudio){disposeMedia(editorAudio);editorAudio.pause();editorAudio.src='';editorAudio=null}if(editorURL){URL.revokeObjectURL(editorURL);editorURL=null}editorState=null}
 function coverUrl(song){if(song.coverBlob)return URL.createObjectURL(song.coverBlob);return null}
-function songTile(song){const el=document.createElement('button');el.type='button';el.className='song-tile';el.dataset.songId=song.id;el.classList.add(song.kind==='user'?'song-user':'song-official');const cover=document.createElement('div');cover.className='song-cover';if(song.coverBlob||song.coverUrl){const u=song.coverBlob?coverUrl(song):song.coverUrl;cover.style.backgroundImage=`url("${u}")`;if(song.coverBlob)el._coverURL=u}else{cover.textContent=song.coverTheme?song.title:song.kind==='tutorial'?'MB':'♫';cover.classList.add('song-cover-default');if(song.coverTheme){cover.classList.add('official-text-cover');cover.style.backgroundImage='linear-gradient(135deg,'+song.coverTheme+')'}}const title=document.createElement('strong');title.textContent=song.title;const meta=document.createElement('small');meta.textContent=`${song.artist||(song.kind==='user'?'ユーザー制作':'公式曲')} · BPM ${song.bpm}`;const flag=document.createElement('span');flag.className='song-origin';flag.textContent=song.kind==='user'?'PLAYER ORIGINAL':'OFFICIAL';el.append(cover,flag,title,meta);return el}
+function songTile(song){const el=document.createElement('button');el.type='button';el.className='song-tile';el.dataset.songId=song.id;el.classList.add(song.kind==='user'?'song-user':'song-official');const cover=document.createElement('div');cover.className='song-cover';if(song.coverBlob||song.coverUrl){const u=song.coverBlob?coverUrl(song):song.coverUrl;cover.style.backgroundImage=`url("${u}")`;if(song.coverBlob)el._coverURL=u}else{cover.textContent=song.coverTheme?song.title:song.kind==='tutorial'?'MB':'♫';cover.classList.add('song-cover-default');if(song.coverTheme){cover.classList.add('official-text-cover');cover.style.backgroundImage='linear-gradient(135deg,'+song.coverTheme+')'}}const title=document.createElement('strong');title.textContent=song.title;const meta=document.createElement('small');meta.textContent=[song.artist||(song.kind==='user'?'ユーザー制作':''),'BPM '+song.bpm].filter(Boolean).join(' · ');const flag=document.createElement('span');flag.className='song-origin';flag.textContent=song.kind==='user'?'PLAYER ORIGINAL':'OFFICIAL';el.append(cover,flag,title,meta);return el}
 let songSelectState=null;
 async function playPreview(song){
  stopPreview();
@@ -740,9 +760,13 @@ function fieldSettings(position){
 // Song selection: preserve track previews and handle navigation by area.
 document.addEventListener('keydown',e=>{
  if(!songSelectState||e.altKey||e.ctrlKey||e.metaKey||menuTextEntry(e))return;
- const key=e.key.toLowerCase();if(!['j','k','l','w','a','s','d'].includes(key))return;
- e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
+ const rawKey=e.key.toLowerCase(),key=rawKey==='arrowleft'?'j':rawKey==='arrowright'?'k':rawKey;
+ if(!['j','k','l','w','a','s','d'].includes(key))return;
+ e.preventDefault();e.stopImmediatePropagation();
  const st=songSelectState,tiles=[...document.querySelectorAll('#song-rail .song-tile')],tile=tiles[st.index],focused=document.activeElement;
+ const horizontal=key==='j'||key==='k'||(['a','d'].includes(key)&&(!visibleButtons(screen).includes(focused)||focused?.closest('#song-rail')));
+ if(e.repeat&&(st.difficultyOpen||!horizontal||performance.now()-(st.lastHorizontalMove||0)<105))return;
+ if(horizontal)st.lastHorizontalMove=performance.now();
  if(st.difficultyOpen){
   const buttons=visibleButtons($('#song-difficulties'));if(!buttons.length)return;
   const i=buttons.indexOf(focused);
@@ -773,7 +797,7 @@ function chartLinks(notes){
   holds=holds.filter(n=>n.t+n.duration>=time-LINK_EPS);
   const participants=[...heads,...holds.filter(n=>n.t<time-LINK_EPS)];
   const lanes=[...new Set(participants.map(n=>n.l))];
-  if(lanes.length>1){for(const n of heads)if(n.type!=='hold'&&heads.some(p=>p.type!=='hold'&&p.l!==n.l))blue.add(n);groups.push({time,participants,lanes})}
+  if(lanes.length>1){for(const n of heads)if(n.type!=='hold'&&heads.some(p=>p.type!=='hold'&&p.l!==n.l))blue.add(n);groups.push({time,participants,lanes,heads})}
   holds.push(...heads.filter(n=>n.type==='hold'&&n.duration>0));
  }
  return {groups,blue};
@@ -917,6 +941,33 @@ function drawNoteGem(c,x,y,col,t){
  c.shadowBlur=0;c.strokeStyle='rgba(255,255,255,.38)';c.lineWidth=.8;c.beginPath();c.arc(x,y,23,0,Math.PI*2);c.stroke();
  c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.ellipse(x-9,y-11,8,4,-.6,0,Math.PI*2);c.fill();for(let q=0;q<4;q++){const a=t*2+q*Math.PI/2,sx=x+Math.cos(a)*20,sy=y+Math.sin(a)*20;c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1.5;c.beginPath();c.moveTo(sx-5,sy);c.lineTo(sx+5,sy);c.moveTo(sx,sy-5);c.lineTo(sx,sy+5);c.stroke()}c.restore();
 }
+// A simultaneous-input cue uses the same beat-space travel window as the notes.
+const SYNC_RING_TARGET=31,SYNC_RING_OUTER=72;
+function syncApproachRings(links,currentBeat,travel,t){
+ const rings=[];
+ for(const link of links||[]){
+  if(link.beat-currentBeat>travel+LINK_EPS||link.time<t-.231)continue;
+  for(const n of link.heads||[]){
+   if(n.hit||n.miss||n.done)continue;
+   const gap=n.beat-currentBeat,late=t-n.t;
+   if(gap>travel||late>.23)continue;
+   const p=Math.max(0,Math.min(1,gap/travel));
+   rings.push({lane:n.l,radius:SYNC_RING_TARGET+(SYNC_RING_OUTER-SYNC_RING_TARGET)*p,alpha:(.52-.30*p)*Math.max(0,1-Math.max(0,late)/.23)});
+  }
+ }
+ // Draw earlier/larger faint rings first, keeping the next input most visible.
+ return rings.sort((a,b)=>b.radius-a.radius);
+}
+function drawSyncApproachRings(c,links,currentBeat,travel,t){
+ const rings=syncApproachRings(links,currentBeat,travel,t);
+ if(!rings.length)return;
+ c.save();c.lineWidth=2.2;c.strokeStyle='#9aeaff';c.shadowColor='#46dfff';c.shadowBlur=8;
+ for(const ring of rings){
+  const d=DIR[ring.lane];c.globalAlpha=ring.alpha;
+  c.beginPath();c.arc(ORIGIN.x+d.x*105,ORIGIN.y+d.y*105,ring.radius,0,Math.PI*2);c.stroke();
+ }
+ c.restore();
+}
 function draw(g,t){const c=g.ctx,canvas=c.canvas,rect=canvas.getBoundingClientRect(),ratio=Math.min(2,window.devicePixelRatio||1);
  const w=Math.max(600,Math.min(1800,Math.round(rect.width*ratio))),h=Math.max(600,Math.min(1800,Math.round(rect.height*ratio)));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
@@ -940,6 +991,8 @@ for(const link of g.links||[]){
  c.save();c.strokeStyle='#66e9ffbb';c.lineWidth=5;c.shadowColor='#43d9ff';c.shadowBlur=8;
  const first=DIR[lanes[0]];for(const lane of lanes.slice(1)){const d=DIR[lane];c.beginPath();c.moveTo(cx+first.x*dist,cy+first.y*dist);c.lineTo(cx+d.x*dist,cy+d.y*dist);c.stroke()}c.restore();
 }
+// Keep synchronization cues behind the note gems, only at newly pressed target lanes.
+drawSyncApproachRings(c,g.links,currentBeat,travel,t);
 for(const n of g.notes){
  if(n.done||n.miss)continue;
  const dt=n.t-t,gap=n.beat-currentBeat;
@@ -1031,7 +1084,11 @@ async function openEditor(existing=null,resume=null){
  function status(msg){$('#ed-status').textContent=msg}
  if(isOfficial){
   screen.querySelector('.editor-heading h2').textContent='公式譜面編集';$('#audio-drop').hidden=true;
-  status(officialRecovered?'端末の保存済み公式譜面を復元しました。上書き保存して assets/official-charts.json に戻してください。':'上書き保存時に assets/official-charts.json を保存先に指定してください。');
+  status(officialRecovered?'端末の保存済み公式譜面を復元しました。上書き保存して assets/official-charts.json に戻してください。':officialFileHandle?'保存先を設定済みです。':'初回のみ assets/official-charts.json を保存先に指定してください。');
+  if(typeof window.showSaveFilePicker==='function'){
+   const changeTarget=document.createElement('button');changeTarget.type='button';changeTarget.className='alt';changeTarget.textContent='保存先を変更';
+   changeTarget.onclick=async()=>{if(state.saving)return;await forgetOfficialFileHandle();if(editorState===state)status('次の上書き保存で保存先を選択してください。')};$('.editor-footer').append(changeTarget);
+  }
   if(Object.keys(officialBackup).length){
    const backup=document.createElement('button');backup.type='button';backup.className='alt';backup.textContent='公式譜面バックアップ';
    backup.onclick=()=>downloadOfficialFile(JSON.stringify({format:OFFICIAL_FORMAT,songs:officialBackup},null,2),'official-charts-backup.json');$('.editor-footer').append(backup);

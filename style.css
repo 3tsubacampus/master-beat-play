@@ -617,3 +617,65 @@ body:has(.game-shell) ::selection{background:transparent;color:inherit}
  .idol-detail-shell .idol-nameplate h2{font-size:clamp(16px,4.6vw,25px)}
 }
 @media(max-height:470px){.idol-detail-shell .idol-out-arrow{min-height:32px}}
+
+/* MY ROOM: oblique 2.5D furniture, individually spaced navigation targets. */
+.studio-room{background:#b29b80;--wood:#a87950;--edge:#6f503b;--shadow:#49322242}
+.studio-wall{inset:0 0 47%;background:linear-gradient(110deg,#e5cbb0 0%,#f4e6ce 28%,#e5d2b9 76%,#c7a98e 100%);border:0;box-shadow:inset 0 -8px #906f50,inset 0 -11px #f6e2c5;clip-path:polygon(0 0,100% 0,100% 83%,86% 100%,12% 100%,0 84%)}
+.studio-floor{inset:44% 0 0;background:linear-gradient(0deg,#63452b22,transparent 70%),repeating-linear-gradient(0deg,#96704e 0 2px,#c8a079 3px 7cqh,#bf9369 7cqh 7.3cqh);box-shadow:inset 0 15px 25px #49372242;clip-path:polygon(0 0,12% 16%,86% 16%,100% 0,100% 100%,0 100%)}
+.studio-floor:after{content:'';position:absolute;inset:-30% -38% -60%;background:repeating-linear-gradient(90deg,transparent 0 9.8%,#785b403b 9.8% 10%);transform:perspective(380px) rotateX(46deg);transform-origin:center top;pointer-events:none}
+.studio-side-wall{position:absolute;inset:0;background:linear-gradient(90deg,#8b6c5380,transparent 19% 81%,#79593f77);clip-path:polygon(0 0,12% 0,12% 53%,0 44%,0 0,100% 0,100% 44%,86% 53%,86% 0);pointer-events:none}
+.studio-window{left:9%;top:4%;width:24%;height:22%;border-color:#fff4df;box-shadow:inset 3px 3px #668d9b,5px 7px #8c6e565c}
+.studio-window:after{box-shadow:0 2px #b29c82}
+.studio-poster{left:45%;top:2%;width:19%;height:13%;box-shadow:4px 6px #694a343d}
+.studio-rug{left:29%;top:61%;width:44%;height:32%;border:3px solid #98766b;border-radius:12%;background:repeating-linear-gradient(90deg,#b47d76 0 4%,#d3a89d 4% 8%,#e0c2ad 8% 12%);transform:skewX(-12deg);box-shadow:4px 8px 0 #674b3633,inset 0 0 0 5px #ead0b7}
+.studio-bed{left:4%;top:49%;width:27%;height:43%;filter:drop-shadow(8px 9px 1px #50352245);transform:skewY(-3deg)}
+.bed-head{top:0;left:0;right:9%;height:28%;border-radius:6px 6px 1px 1px;background:linear-gradient(90deg,#855937,#c1966b 11%,#be8f61 85%,#9b6a45);box-shadow:5px 3px #694a35}
+.bed-base{left:0;right:8%;top:22%;bottom:0;background:linear-gradient(#c7a27c 0 80%,#966743 80% 100%);border:2px solid #75533c;box-shadow:3px 4px #6c4b34}
+.bed-base:after{content:'';position:absolute;left:100%;top:0;width:10%;height:100%;background:#80583b;transform:skewY(-38deg);transform-origin:left top;border:1px solid #66462e}
+.bed-mattress{left:3%;right:12%;top:17%;bottom:16%;background:linear-gradient(#fffaf0 0 82%,#cdc0b2 82%);border:1px solid #b8a690;box-shadow:3px 5px #8c766333}
+.bed-pillow{top:19%;left:13%;right:20%;height:17%;transform:skewX(-5deg);box-shadow:0 4px #c2b4a5}
+.bed-quilt{left:4%;right:13%;top:39%;bottom:15%;background:repeating-linear-gradient(0deg,transparent 0 28%,#46677f32 29% 30%),repeating-linear-gradient(90deg,#86a9b8 0 32%,#a0bfca 32% 64%,#6f97aa 64% 65%);box-shadow:inset 0 -7px #5e839a,3px 4px #49657888}
+.studio-desk{left:41%;top:39%;width:30%;height:25%;filter:drop-shadow(8px 8px 1px #4f382e35)}
+.desk-top{top:0;left:0;right:0;height:28%;transform:skewX(-20deg);background:linear-gradient(115deg,#d6ac78,#bd8c5e)!important;border:1px solid #795238!important;box-shadow:0 6px #895c3d,4px 8px #66462d}
+.desk-left{left:0;top:24%;width:9%;background:#a3744d!important;box-shadow:3px 2px #6e4b35}
+.desk-right{right:1%;width:8%;top:24%;background:#8b5c40!important;box-shadow:3px 2px #60412f}
+.desk-drawer{right:7%;width:29%;top:27%;bottom:5%;background:repeating-linear-gradient(0deg,#94623d 0 3px,#be8d5e 4px 33%)!important;box-shadow:3px 2px #684732}
+.desk-drawer:after{content:'';position:absolute;inset:6% 33%;background:repeating-linear-gradient(0deg,transparent 0 22%,#6b4b33 22% 28%,transparent 28% 33%)}
+.studio-chair{left:49%;top:66%;width:14%;height:22%;filter:drop-shadow(4px 5px 0 #4f382e38)}
+.studio-chair i{background:linear-gradient(100deg,#91a8aa,#657e8b 65%,#425869);box-shadow:3px 3px #334958}
+.studio-chair b{transform:skewX(-15deg);background:linear-gradient(#809ba1 0 67%,#425d65 67%);box-shadow:2px 3px #344951}
+.studio-chair em{border-bottom:0;transform:skewX(-6deg)}
+.studio-nightstand{position:absolute;left:11%;top:31%;width:19%;height:14%;filter:drop-shadow(5px 5px 0 #604b3c44)}
+.studio-nightstand i,.studio-nightstand b{position:absolute;display:block}
+.studio-nightstand i{inset:15% 5% 0 0;background:linear-gradient(90deg,#bf9468 80%,#875e41 80%);border:1px solid #79573b;border-radius:2px}
+.studio-nightstand i:after{content:'';position:absolute;inset:16% 26% 22% 10%;border:1px solid #875d3d;background:linear-gradient(90deg,#cd9e72,#b98a60)}
+.studio-nightstand b{left:0;right:4%;top:0;height:24%;background:#d5ad7e;border:1px solid #895e3d;transform:skewX(-19deg);box-shadow:0 4px #926442}
+.studio-room .room-computer{left:43%;top:18%;width:27%;height:29%}
+.studio-room .room-notebook{left:10%;top:25%;width:19%;height:15%;min-width:0}
+.studio-room .room-door{left:81%;top:7%;width:15%;height:43%}
+.studio-room .room-reset{left:79%;top:72%;width:16%;height:17%}
+.pc-monitor{box-shadow:4px 4px #222e37,6px 6px #4f382c55}
+.pc-stand{box-shadow:2px 3px #73553f}
+.pc-keyboard{transform:skewX(-18deg);box-shadow:1px 3px #2c343a}
+.notebook-cover{inset:10% 19%;transform:rotate(-11deg) skewX(-12deg);box-shadow:3px 4px #7d6044;border-bottom:6px solid #eee1ce}
+.door-frame{box-shadow:inset 4px 0 #684f3d,5px 6px #7b5b4549;background:#71563f}
+.door-panel{background:linear-gradient(100deg,#a87d55,#d5ad7f 13% 85%,#a67c55);box-shadow:inset 3px 3px #ead0a3}
+.door-panel:before{border:3px ridge #d3ad85}
+.shredder-body{inset:18% 11% 0 5%;background:linear-gradient(90deg,#77818a 0 76%,#424c58 76%);box-shadow:4px 5px #50413255}
+.shredder-slot{left:4%;right:11%;transform:skewX(-15deg);background:linear-gradient(#b8bdc0,#777e85)}
+.studio-room .room-item.room-focused{outline:3px solid #ffe674;outline-offset:2px;filter:drop-shadow(0 0 3px #fff0aa)}
+.studio-room .room-item span{font-size:clamp(10px,2.3cqw,15px);bottom:-3px;top:auto;transform:translate(-50%,45%)!important}
+.studio-room .room-notebook span{top:auto;bottom:-3px;transform:translate(-50%,45%)!important}
+@media(max-width:520px){
+ .studio-room .room-item span{font-size:clamp(9px,2.35cqw,12px);padding:3px}
+ .studio-room .room-notebook{left:8%;width:22%}
+ .studio-room .room-computer{left:41%;width:29%}
+ .studio-room .room-reset{left:78%;width:18%}
+ .studio-room .room-reset span{left:auto;right:0;transform:translate(0,45%)!important}
+ .studio-room .room-door span{left:auto;right:0;transform:translate(0,45%)!important}
+ .studio-bed{left:3%;width:29%}
+}
+.studio-side-wall{background:none;clip-path:none}
+.studio-side-wall:before,.studio-side-wall:after{content:'';position:absolute;top:0;bottom:0}
+.studio-side-wall:before{left:0;width:12%;clip-path:polygon(0 0,100% 0,100% 53%,0 44%);background:linear-gradient(90deg,#aa8969,#d8bca0);box-shadow:inset -3px 0 #9b775959}
+.studio-side-wall:after{right:0;width:14%;clip-path:polygon(0 0,100% 0,100% 44%,0 53%);background:linear-gradient(90deg,#c7a98c,#9d7c60);box-shadow:inset 3px 0 #a07e5a77}
