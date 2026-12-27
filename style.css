@@ -258,3 +258,24 @@ main:has(.song-screen){height:calc(100dvh - 64px);min-height:0;overflow:hidden;p
 .settings-panel .actions button{font-size:clamp(11px,3vw,15px);padding:8px 12px}
 @media(max-height:430px){.panel.settings-panel{padding:8px 12px}.settings-panel h2{margin-bottom:5px}.setting-row{min-height:32px}.setting-rows{gap:2px}.settings-panel .actions{margin-top:6px}}
 
+
+/* v43: reliable touch movement, readable dialogue and compact music selection */
+.city-screen .city-controls,.city-screen .city-controls *{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.city-screen .city-controls button{flex:none;position:relative;transform:none}
+.city-screen .city-controls>div{display:flex;flex-wrap:nowrap;gap:5px}
+.panel .bubble{background:#fff0dc;color:#36263c;border-color:#e9c9b4;text-shadow:none}
+.song-top{display:flex;flex-direction:column;align-items:stretch;gap:4px;flex:none}
+.song-heading-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.song-heading-row h2{font-size:clamp(16px,4.2vw,34px);white-space:nowrap;margin:0;letter-spacing:.02em}
+.song-top p{display:block;white-space:nowrap;font-size:clamp(9px,2.6vw,14px);margin:3px 0 0}
+.song-rail{container-type:size;--tile-width:min(43vw,270px,max(64px,calc(100cqh - 85px)));align-items:center;padding:8px max(12px,calc((100vw - min(43vw,270px))/2));gap:clamp(12px,3vw,38px)}
+.song-tile{flex:0 0 min(43vw,270px,max(64px,calc(100cqh - 85px)));min-width:0;max-width:270px;gap:3px;padding:0 0 5px;transform:none;min-height:0}
+.song-tile:hover,.song-tile.selected,.song-tile:focus-visible{transform:none}
+.song-cover{flex:none;background-size:contain;background-repeat:no-repeat;font-size:clamp(30px,12vw,100px)}
+.song-tile strong,.song-tile small{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.song-difficulties{position:static;transform:none;flex:none;align-self:center;filter:none}
+#difficulty-hint{display:none!important}
+#song-detail{white-space:pre-line;font-size:clamp(10px,2.8vw,15px);line-height:1.45}
+.song-info{flex:none;flex-wrap:nowrap;align-items:center}
+.song-info .actions{flex:none}
+@media(max-width:650px){.song-top,.song-info{padding-inline:10px}.song-top-actions button{font-size:11px;padding:6px 7px}.song-heading-row{gap:4px}.song-info .actions{width:auto}.song-info button{font-size:11px;padding:7px 9px}.song-rail{gap:14px}.song-tile strong{font-size:13px}.song-tile small{font-size:10px}}

@@ -1,6 +1,6 @@
 'use strict';
 /* M@STER BEAT: characters and animation definitions are kept per character. */
-const CHARACTERS=[{id:'ayumu',name:'舞浜 歩',imageColor:'#e65aa8',voice:'あ、アンタがアタシのプロデューサー？アタシ、舞浜歩！アンタの名前は？',reply:n=>`${n}Pって言うんだ、これからよろしく！`,profile:'765プロダクション / 19歳 / ダンスが得意',sprite:'assets/ayumu.png?v=42',frame:[192,208],columns:8,rows:11,animations:{idle:{row:0,count:6,fps:5},neutral:{row:0,start:6,count:1,fps:1},right:{row:1,count:8,fps:12},left:{row:2,count:8,fps:12},wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},wait:{row:6,count:6,fps:5},work:{row:7,count:6,fps:7},check:{row:8,count:6,fps:6},lookA:{row:9,count:8,fps:7},lookB:{row:10,count:8,fps:7}}},{id:'chihaya',name:'如月千早',imageColor:'#3975d7',voice:'初めまして。如月千早です。歌に真剣に向き合っていきたいと思っています。プロデューサーのお名前を教えていただけますか？',reply:n=>`${n}プロデューサー、これからよろしくお願いします。`,profile:'765プロダクション / 16歳 / 歌が得意',sprite:'assets/chihaya.png',frame:[192,208],columns:8,rows:11,animations:{idle:{row:0,count:7,fps:5},neutral:{row:0,start:0,count:1,fps:1},right:{row:1,count:8,fps:12},left:{row:2,count:8,fps:12},wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},wait:{row:6,count:8,fps:5},work:{row:7,count:6,fps:7},check:{row:8,count:6,fps:6},lookA:{row:9,count:8,fps:7},lookB:{row:10,count:8,fps:7}}}];
+const CHARACTERS=[{id:'ayumu',name:'舞浜 歩',imageColor:'#e65aa8',voice:'あ、アンタがアタシのプロデューサー？アタシ、舞浜歩！アンタの名前は？',reply:n=>`${n}Pって言うんだ、これからよろしく！`,profile:'765プロダクション / 19歳 / ダンスが得意',sprite:'assets/ayumu.png?v=43',frame:[192,208],columns:8,rows:11,animations:{idle:{row:0,count:6,fps:5},neutral:{row:0,start:6,count:1,fps:1},right:{row:1,count:8,fps:12},left:{row:2,count:8,fps:12},wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},wait:{row:6,count:6,fps:5},work:{row:7,count:6,fps:7},check:{row:8,count:6,fps:6},lookA:{row:9,count:8,fps:7},lookB:{row:10,count:8,fps:7}}},{id:'chihaya',name:'如月千早',imageColor:'#3975d7',voice:'初めまして。如月千早です。歌に真剣に向き合っていきたいと思っています。プロデューサーのお名前を教えていただけますか？',reply:n=>`${n}プロデューサー、これからよろしくお願いします。`,profile:'765プロダクション / 16歳 / 歌が得意',sprite:'assets/chihaya.png',frame:[192,208],columns:8,rows:11,animations:{idle:{row:0,count:7,fps:5},neutral:{row:0,start:0,count:1,fps:1},right:{row:1,count:8,fps:12},left:{row:2,count:8,fps:12},wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},wait:{row:6,count:8,fps:5},work:{row:7,count:6,fps:7},check:{row:8,count:6,fps:6},lookA:{row:9,count:8,fps:7},lookB:{row:10,count:8,fps:7}}}];
 const KEY_TO_LANE={e:0,f:1,j:2,i:3};
 const LANE_NAMES=['E','F','J','I'];
 const STORE='masterbeat_v1';
@@ -34,7 +34,7 @@ function city(){
 <div class="town-building town-office" data-dest="office" aria-label="事務所"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="office-sign">765 PRO</div><div class="office-windows"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="town-door"></div></div><div class="office-roof"></div><div class="town-label">事務所</div></div>
 <div class="town-building town-live" data-dest="live" aria-label="ライブ会場"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="live-marquee">LIVE HALL</div><div class="live-poster poster-left"></div><div class="live-poster poster-right"></div><div class="town-door"></div></div><div class="live-roof"></div><div class="town-label">ライブ会場</div></div>
 <div class="town-building town-home" data-dest="home" aria-label="自宅"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="home-window"></div><div class="town-door"></div></div><div class="home-roof"></div><div class="town-label">自宅</div></div><div class="town-player-shadow" aria-hidden="true"></div><div class="city-player" id="city-player" role="button" tabindex="0" aria-label="アイドルをジャンプさせる"></div><div class="city-banner">M@STER TOWN <small>街を歩いて目的地へ</small></div><div class="city-bottom"><div class="city-hint" id="city-hint">WASD 移動 / L 入る</div><button id="enter-building" disabled>近づいて入る（L）</button></div><div class="city-controls" aria-label="スマホ用移動キー"><button data-move="up" aria-label="上へ">▲</button><div><button data-move="left" aria-label="左へ">◀</button><button data-move="down" aria-label="下へ">▼</button><button data-move="right" aria-label="右へ">▶</button></div></div></div></section>`);playTownBgm();
- cityState={x:50,y:63,keys:new Set(),near:null,frame:0,last:performance.now(),facing:'right',cursor:null,jumpAt:null};
+ cityState={x:50,y:63,keys:new Set(),touchMoves:new Map(),near:null,frame:0,last:performance.now(),facing:'right',cursor:null,jumpAt:null};
  const destinations=[{x:25,y:40,name:'事務所',go:office},{x:75,y:40,name:'ライブ会場',go:musicSelect},{x:75,y:76,name:'自宅',go:home}];
  const player=$('#city-player'),enter=$('#enter-building'),hint=$('#city-hint');
  const map=$('#city-map'),shadow=map.querySelector('.town-player-shadow');
@@ -57,8 +57,9 @@ function city(){
  function update(timestamp){
   const st=cityState;if(!st)return;
   const dt=Math.min((timestamp-st.last)/1000,.05);st.last=timestamp;
-  const dx=Number(st.keys.has('right'))-Number(st.keys.has('left'));
-  const dy=Number(st.keys.has('down'))-Number(st.keys.has('up'));
+  const held=dir=>[...st.keys].some(key=>CITY_KEYS[key]===dir)||[...st.touchMoves.values()].includes(dir);
+  const dx=Number(held('right'))-Number(held('left'));
+  const dy=Number(held('down'))-Number(held('up'));
   const moving=!!(dx||dy);
   if(moving){
    const len=Math.hypot(dx,dy);
@@ -117,7 +118,22 @@ function city(){
   st.raf=requestAnimationFrame(update);
  }
  enter.onclick=()=>{if(cityState?.near)cityState.near.go()};
- document.querySelectorAll('[data-move]').forEach(btn=>{const dir=btn.dataset.move;btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);cityState?.keys.add(dir)});for(const event of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(event,()=>cityState?.keys.delete(dir))});cityState.raf=requestAnimationFrame(update);
+ const pad=map.querySelector('.city-controls'),st=cityState;
+ const clearPointer=e=>{st.touchMoves.delete(e.pointerId)};
+ pad.addEventListener('pointerdown',e=>{
+  const btn=e.target.closest('[data-move]');if(!btn||e.button!==0)return;
+  e.preventDefault();e.stopPropagation();st.cursor=null;
+  st.touchMoves.set(e.pointerId,btn.dataset.move);
+  try{pad.setPointerCapture(e.pointerId)}catch{}
+ });
+ pad.addEventListener('pointermove',e=>{
+  if(!st.touchMoves.has(e.pointerId))return;
+  const btn=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-move]');
+  st.touchMoves.set(e.pointerId,btn&&pad.contains(btn)?btn.dataset.move:null);
+ });
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(event,clearPointer);
+ pad.addEventListener('contextmenu',e=>e.preventDefault());
+ cityState.raf=requestAnimationFrame(update);
 }
 function office(){view(`<section class="panel"><h2>🏢 事務所</h2>${portrait()}<p>現在のアイドル：${character().name}</p><div class="actions"><button id="switch">キャラを変更</button><button class="alt" id="city">街へ戻る</button><button class="alt" id="title">タイトルに戻る</button></div></section>`);$('#switch').onclick=choose;$('#city').onclick=city;$('#title').onclick=title}
 function home(){
@@ -207,7 +223,7 @@ async function playPreview(song){
 }
 async function musicSelect(){
  stopPreview();stopEditorAudio();activeSong=null;
- view(`<section class="song-screen"><div class="song-top"><div><span class="sub">LIVE STAGE / MUSIC SELECT</span><h2>楽曲を選ぶ</h2><p>J / K：楽曲移動　L：選択　難易度を選ぶとライブ開始</p></div><div class="song-top-actions"><button id="song-settings" class="alt">⚙ 設定</button><button id="back-city" class="alt">街へ戻る</button></div></div><div class="song-rail" id="song-rail" tabindex="0" aria-label="楽曲一覧"></div><div class="difficulty-pick song-difficulties" id="song-difficulties" hidden><button id="diff-hard" type="button">HARD</button><button id="diff-master" type="button">MASTER</button></div><div class="song-info"><div class="song-selection"><div id="song-detail">ジャケットを選んでね</div><p id="difficulty-hint" class="muted" hidden>難易度を選択するとスタートします</p></div><div class="actions"><button id="song-editor" class="alt">＋ 譜面をつくる</button><button id="song-edit" class="alt" hidden>譜面を編集</button></div></div></section>`);
+ view(`<section class="song-screen"><div class="song-top"><div class="song-heading-row"><h2>MUSIC SELECT</h2><div class="song-top-actions"><button id="song-settings" class="alt">⚙ 設定</button><button id="back-city" class="alt">街へ戻る</button></div></div><p>J/K：楽曲移動　L：選択　難易度選択で開始</p></div><div class="song-rail" id="song-rail" tabindex="0" aria-label="楽曲一覧"></div><div class="difficulty-pick song-difficulties" id="song-difficulties" hidden><button id="diff-hard" type="button">HARD</button><button id="diff-master" type="button">MASTER</button></div><div class="song-info"><div class="song-selection"><div id="song-detail">ランク — / スコア —</div><p id="difficulty-hint" hidden></p></div><div class="actions"><button id="song-editor" class="alt">＋ 譜面をつくる</button><button id="song-edit" class="alt" hidden>譜面を編集</button></div></div></section>`);
  let songs=[tutorialSong,bntSong];
  try{songs.push(...(await getSongs()).filter(x=>x.id!=='__tutorial_audio__'))}catch{notify('保存した楽曲を読み込めませんでした')}
  if(!$('#song-rail'))return;
@@ -220,18 +236,16 @@ async function musicSelect(){
   st.index=index;activeSong=songs[index];st.difficultyOpen=false;
   $('#song-difficulties').hidden=true;$('#difficulty-hint').hidden=true;
   [...rail.children].forEach((b,i)=>b.classList.toggle('selected',i===index));
-  const tile=rail.children[index];positionDifficulties();tile.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+  const tile=rail.children[index];tile.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
   const song=activeSong;
-  const bestText=available(song).map(d=>{const best=bestRecord(song.id,d);return `${d}：${best?`最高 ${scorePercent(best).toFixed(1)}% / ${best.rank||resultRank(scorePercent(best))}（${best.score.toLocaleString()}点）`:'記録なし'}`}).join('　｜　');
-  $('#song-detail').textContent=`${song.title} / ${song.artist||'ユーザー制作'} / BPM ${song.bpm}　｜　${bestText}`;
+  const bestText=available(song).map(d=>{const best=bestRecord(song.id,d);return `${d}：ランク ${best?best.rank||resultRank(scorePercent(best)):'—'} / スコア ${best?best.score.toLocaleString():'—'}`}).join('\n');
+  $('#song-detail').textContent=bestText;
   $('#song-edit').hidden=song.id==='tutorial';
   if(changed)playPreview(song);
  }
- function positionDifficulties(){const tile=rail.children[songSelectState?.index||0],pick=$('#song-difficulties');if(!tile||!pick)return;const r=tile.querySelector('.song-cover').getBoundingClientRect();pick.style.left=(r.left+r.width/2)+'px';pick.style.top=(r.bottom+8)+'px'}
- rail.addEventListener('scroll',positionDifficulties,{passive:true});window.addEventListener('resize',positionDifficulties,{once:true});
  function openDifficulty(){
   if(!songSelectState||!activeSong)return;
-  songSelectState.difficultyOpen=true;positionDifficulties();
+  songSelectState.difficultyOpen=true;
   $('#song-difficulties').hidden=false;$('#difficulty-hint').hidden=false;
   for(const d of ['HARD','MASTER']){$('#diff-'+d.toLowerCase()).disabled=!available(activeSong).includes(d)}
   const first=available(activeSong).includes('HARD')?'HARD':available(activeSong)[0];
@@ -360,9 +374,12 @@ function finish(){
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='p'&&game&&!e.repeat){e.preventDefault();togglePause();return}const l=KEY_TO_LANE[e.key.toLowerCase()];if(l!==undefined&&game){e.preventDefault();if(!e.repeat)press(l)}});document.addEventListener('keyup',e=>{const l=KEY_TO_LANE[e.key.toLowerCase()];if(l!==undefined&&game){e.preventDefault();release(l)}});window.addEventListener('blur',()=>{if(game){for(const l of [...game.pressed])release(l)}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&game&&!game.paused&&!game.countingDown)togglePause()});
 if(!Array.isArray(save.records))save.records=[];if(!CHARACTERS.some(c=>c.id===save.character))save.character='ayumu';selected=Math.max(0,CHARACTERS.findIndex(c=>c.id===save.character));title();
 
+function clearCityInput(){cityState?.keys.clear();cityState?.touchMoves.clear()}
+for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>cityState?.touchMoves.delete(e.pointerId),true);
+window.addEventListener('blur',clearCityInput);window.addEventListener('pagehide',clearCityInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearCityInput()});
 const CITY_KEYS={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};
-document.addEventListener('keydown',e=>{if(!cityState)return;const key=e.key.toLowerCase(),dir=CITY_KEYS[key];if(dir){e.preventDefault();cityState.keys.add(dir)}else if((key==='l'||key==='enter'||key===' ')&&cityState.near){e.preventDefault();if(!e.repeat){const go=cityState.near.go;e.stopImmediatePropagation();go()}}});
-document.addEventListener('keyup',e=>{const dir=CITY_KEYS[e.key.toLowerCase()];if(dir)cityState?.keys.delete(dir)});
+document.addEventListener('keydown',e=>{if(!cityState)return;const key=e.key.toLowerCase(),dir=CITY_KEYS[key];if(dir){e.preventDefault();cityState.keys.add(key)}else if((key==='l'||key==='enter'||key===' ')&&cityState.near){e.preventDefault();if(!e.repeat){const go=cityState.near.go;e.stopImmediatePropagation();go()}}});
+document.addEventListener('keyup',e=>{const dir=CITY_KEYS[e.key.toLowerCase()];if(dir)cityState?.keys.delete(e.key.toLowerCase())});
 // On choice screens J/K move the focused choice, L confirms it. Never intercept text entry or rhythm play.
 document.addEventListener('keydown',e=>{if(game||cityState||editorState||screen.querySelector('.home-room')||!['j','k','l'].includes(e.key.toLowerCase())||e.altKey||e.ctrlKey||e.metaKey)return;if(e.target.closest('input,textarea,select,[contenteditable="true"]'))return;const buttons=[...screen.querySelectorAll('button:not(:disabled)')].filter(b=>b.offsetParent!==null);if(!buttons.length)return;const key=e.key.toLowerCase();e.preventDefault();let index=buttons.indexOf(document.activeElement);if(key==='l'){(index<0?buttons[0]:buttons[index]).click();return}if(e.repeat)return;index=index<0?(key==='j'?buttons.length-1:0):(index+(key==='j'?-1:1)+buttons.length)%buttons.length;buttons[index].focus()});
 
