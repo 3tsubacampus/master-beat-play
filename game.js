@@ -1,6 +1,6 @@
 'use strict';
 /* M@STER BEAT: characters and animation definitions are kept per character. */
-const CHARACTERS=[{id:'ayumu',name:'舞浜 歩',imageColor:'#e65aa8',voice:'あ、アンタがアタシのプロデューサー？アタシ、舞浜歩！アンタの名前は？',reply:n=>`${n}Pって言うんだ、これからよろしく！`,profile:'765プロダクション / 19歳 / ダンスが得意',sprite:'assets/ayumu.png',frame:[192,208],columns:8,animations:{idle:{row:0,count:6,fps:5},neutral:{row:0,start:6,count:1,fps:1},right:{row:1,count:8,fps:12},left:{row:2,count:8,fps:12},wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},wait:{row:6,count:6,fps:5},work:{row:7,count:6,fps:7},check:{row:8,count:6,fps:6},lookA:{row:9,count:8,fps:7},lookB:{row:10,count:8,fps:7}}},{id:'chihaya',name:'如月千早',imageColor:'#3975d7',voice:'初めまして。如月千早です。歌に真剣に向き合っていきたいと思っています。プロデューサーのお名前を教えていただけますか？',reply:n=>`${n}プロデューサー、これからよろしくお願いします。`,profile:'765プロダクション / 16歳 / 歌が得意',sprite:'assets/chihaya.png',frame:[192,208],columns:8,animations:{idle:{row:0,count:7,fps:5},neutral:{row:0,start:0,count:1,fps:1},right:{row:1,count:8,fps:12},left:{row:2,count:8,fps:12},wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},wait:{row:6,count:8,fps:5},work:{row:7,count:6,fps:7},check:{row:8,count:6,fps:6},lookA:{row:9,count:8,fps:7},lookB:{row:10,count:8,fps:7}}}];
+const CHARACTERS=[{id:'ayumu',name:'舞浜 歩',imageColor:'#e65aa8',voice:'あ、アンタがアタシのプロデューサー？アタシ、舞浜歩！アンタの名前は？',reply:n=>`${n}Pって言うんだ、これからよろしく！`,profile:'765プロダクション / 19歳 / ダンスが得意',sprite:'assets/ayumu.png',frame:[192,208],columns:8,rows:11,animations:{idle:{row:0,count:6,fps:5},neutral:{row:0,start:6,count:1,fps:1},right:{row:1,count:8,fps:12},left:{row:2,count:8,fps:12},wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},wait:{row:6,count:6,fps:5},work:{row:7,count:6,fps:7},check:{row:8,count:6,fps:6},lookA:{row:9,count:8,fps:7},lookB:{row:10,count:8,fps:7}}},{id:'chihaya',name:'如月千早',imageColor:'#3975d7',voice:'初めまして。如月千早です。歌に真剣に向き合っていきたいと思っています。プロデューサーのお名前を教えていただけますか？',reply:n=>`${n}プロデューサー、これからよろしくお願いします。`,profile:'765プロダクション / 16歳 / 歌が得意',sprite:'assets/chihaya.png',frame:[192,208],columns:8,rows:11,animations:{idle:{row:0,count:7,fps:5},neutral:{row:0,start:0,count:1,fps:1},right:{row:1,count:8,fps:12},left:{row:2,count:8,fps:12},wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},wait:{row:6,count:8,fps:5},work:{row:7,count:6,fps:7},check:{row:8,count:6,fps:6},lookA:{row:9,count:8,fps:7},lookB:{row:10,count:8,fps:7}}}];
 const KEY_TO_LANE={e:0,f:1,j:2,i:3};
 const LANE_NAMES=['E','F','J','I'];
 const STORE='masterbeat_v1';
@@ -20,7 +20,7 @@ let townBgm=null;
 function stopTownBgm(){if(townBgm){townBgm.pause();townBgm.currentTime=0}}
 function playTownBgm(){if(!townBgm){townBgm=new Audio("assets/town.m4a");townBgm.loop=true;townBgm.volume=.45;townBgm.addEventListener("error",()=>{ /* optional local town.m4a */ })}townBgm.play().catch(()=>{})}
 function view(html){if(homeKeyHandler){document.removeEventListener('keydown',homeKeyHandler);homeKeyHandler=null}stopTownBgm();stopGame();if(cityState){cancelAnimationFrame(cityState.raf);cityState=null}screen.innerHTML=html;userLabel()}
-function portrait(extra=''){const c=character();return `<div class="portrait ${extra}" style="background-image:url('${c.sprite}');--idol-glow:${c.imageColor||'#d58cff'}" aria-label="${c.name}"></div>`}
+function portrait(extra=''){const c=character();return `<div class="portrait ${extra}" style="background-image:url('${c.sprite}');--idol-glow:${c.imageColor||'#d58cff'};--sheet-cols:${c.columns};--sheet-rows:${c.rows};--idle-steps:${c.animations.idle.count-1};--idle-pos:${(c.animations.idle.count-1)*100/(c.columns-1)}%;--idle-duration:${c.animations.idle.count/c.animations.idle.fps}s" aria-label="${c.name}"></div>`}
 function title(){view(`<section class="panel"><p class="sub">✦ THE SPARKLING RHYTHM WORLD ✦</p><h1 class="hero">M@STER<br>BEAT</h1><p>音に合わせて、ステージを輝かせよう！</p><div class="actions"><button id="start">スタート！</button></div></section>`);$('#start').onclick=()=>{if(save.name&&CHARACTERS.some(c=>c.id===save.character)){selected=Math.max(0,CHARACTERS.findIndex(c=>c.id===save.character));city()}else choose()}}
 function choose(){const c=character();view(`<section class="panel"><h2>プレイキャラを選ぼう</h2><div class="character"><button class="alt" id="prev">❮</button>${portrait('portrait-animated')}<button class="alt" id="next">❯</button></div><h2>${c.name}</h2><p class="profile">${c.profile}</p><div class="bubble">「${c.id==='chihaya'?'歌なら、私に任せてください。':'よーし、アタシに任せて！'}」</div><div class="actions"><button id="confirm">このアイドルに決定！</button><button class="alt" id="back">戻る</button></div></section>`);$('#prev').onclick=()=>{selected=(selected+CHARACTERS.length-1)%CHARACTERS.length;choose()};$('#next').onclick=()=>{selected=(selected+1)%CHARACTERS.length;choose()};$('#confirm').onclick=()=>{if(save.name){save.character=c.id;persist();city();notify(`${c.name}に変更しました`)}else story()};$('#back').onclick=()=>save.name?office():title()}
 function story(){const c=character();save.character=c.id;persist();view(`<section class="panel"><h2>✦ はじまりの出会い ✦</h2>${portrait()}<div class="bubble">「${c.voice}」</div><div class="actions"><button id="next">名前を入力する</button></div></section>`);$('#next').onclick=()=>nameScreen(false)}
@@ -30,11 +30,24 @@ function nameScreen(edit){view(`<section class="panel"><h2>${edit?'プロデュ�
 function greeting(){view(`<section class="panel"><h2>✦ よろしくね！ ✦</h2>${portrait()}<div class="bubble" id="reply"></div><div class="actions"><button id="go">街へ行こう！</button></div></section>`);$('#reply').textContent=`「${character().reply(save.name)}」`;$('#go').onclick=city}
 let cityState=null;
 function city(){
- view(`<section class="city-screen" aria-label="M@STER TOWN"><div class="city" id="city-map"><div class="city-park"></div><div class="city-sidewalk sidewalk-one"></div><div class="city-sidewalk sidewalk-two"></div><div class="city-trees">🌳　🌲　🌳</div><div class="city-lamps">✦　　 ✦　　 ✦</div><div class="building a" data-dest="office"><span class="building-icon">🏢</span><span>事務所</span></div><div class="building b" data-dest="live"><span class="building-icon">🎤</span><span>ライブ会場</span></div><div class="building c" data-dest="home"><span class="building-icon">🏠</span><span>自宅</span></div><div class="city-player" id="city-player"></div><div class="city-banner">M@STER TOWN <small>街を歩いて目的地へ</small></div><div class="city-bottom"><div class="city-hint" id="city-hint">WASD 移動 / L 入る</div><button id="enter-building" disabled>近づいて入る（L）</button></div><div class="city-controls" aria-label="スマホ用移動キー"><button data-move="up" aria-label="上へ">▲</button><div><button data-move="left" aria-label="左へ">◀</button><button data-move="down" aria-label="下へ">▼</button><button data-move="right" aria-label="右へ">▶</button></div></div></div></section>`);playTownBgm();
- cityState={x:50,y:63,keys:new Set(),near:null,frame:0,last:performance.now(),facing:'right',cursor:null};
- const destinations=[{x:21,y:25,name:'事務所',go:office},{x:79,y:25,name:'ライブ会場',go:musicSelect},{x:67,y:79,name:'自宅',go:home}];
+ view(`<section class="city-screen" aria-label="M@STER TOWN"><div class="city" id="city-map"><div class="town-ground" aria-hidden="true"><div class="town-road"></div><div class="town-path town-path-top"></div><div class="town-path town-path-home"></div><div class="town-plaza"></div><div class="town-flowerbed f1"></div><div class="town-flowerbed f2"></div><div class="town-tree t1"></div><div class="town-tree t2"></div><div class="town-tree t3"></div><div class="town-tree t4"></div></div>
+<div class="town-building town-office" data-dest="office" aria-label="事務所"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="office-sign">765 PRO</div><div class="office-windows"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="town-door"></div></div><div class="office-roof"></div><div class="town-label">事務所</div></div>
+<div class="town-building town-live" data-dest="live" aria-label="ライブ会場"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="live-marquee">LIVE HALL</div><div class="live-poster poster-left"></div><div class="live-poster poster-right"></div><div class="town-door"></div></div><div class="live-roof"></div><div class="town-label">ライブ会場</div></div>
+<div class="town-building town-home" data-dest="home" aria-label="自宅"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="home-window"></div><div class="town-door"></div></div><div class="home-roof"></div><div class="town-label">自宅</div></div><div class="town-player-shadow" aria-hidden="true"></div><div class="city-player" id="city-player" role="button" tabindex="0" aria-label="アイドルをジャンプさせる"></div><div class="city-banner">M@STER TOWN <small>街を歩いて目的地へ</small></div><div class="city-bottom"><div class="city-hint" id="city-hint">WASD 移動 / L 入る</div><button id="enter-building" disabled>近づいて入る（L）</button></div><div class="city-controls" aria-label="スマホ用移動キー"><button data-move="up" aria-label="上へ">▲</button><div><button data-move="left" aria-label="左へ">◀</button><button data-move="down" aria-label="下へ">▼</button><button data-move="right" aria-label="右へ">▶</button></div></div></div></section>`);playTownBgm();
+ cityState={x:50,y:63,keys:new Set(),near:null,frame:0,last:performance.now(),facing:'right',cursor:null,jumpAt:null};
+ const destinations=[{x:25,y:40,name:'事務所',go:office},{x:75,y:40,name:'ライブ会場',go:musicSelect},{x:75,y:76,name:'自宅',go:home}];
  const player=$('#city-player'),enter=$('#enter-building'),hint=$('#city-hint');
- const map=$('#city-map');
+ const map=$('#city-map'),shadow=map.querySelector('.town-player-shadow');
+ const buildings=[...map.querySelectorAll('.town-building')];
+ const jump=()=>{if(cityState&&cityState.jumpAt===null)cityState.jumpAt=performance.now()};
+ player.addEventListener('click',e=>{e.stopPropagation();jump()});
+ player.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();jump()}});
+ player.style.backgroundImage=`url("${character().sprite}")`;
+ player.style.backgroundSize=`${character().columns*100}% ${character().rows*100}%`;
+ function blocked(x,y){
+  const r=map.getBoundingClientRect(),px=r.left+x*r.width/100,py=r.top+y*r.height/100;
+  return buildings.some(b=>{const q=b.getBoundingClientRect();return px>q.left+5&&px<q.right-5&&py>q.top+q.height*.34&&py<q.bottom-13});
+ }
  // 画像の9・10行目にある顔向き違いのコマを、カーソル方向に合わせて使用。
  map.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch'||!cityState)return;
@@ -49,20 +62,34 @@ function city(){
   const moving=!!(dx||dy);
   if(moving){
    const len=Math.hypot(dx,dy);
-   st.x=Math.max(5,Math.min(95,st.x+dx/len*28*dt));
-   st.y=Math.max(11,Math.min(92,st.y+dy/len*28*dt));
+   const w=map.clientWidth,h=map.clientHeight,speed=Math.min(w,h)*.40;
+   const nx=Math.max(7,Math.min(93,st.x+dx/len*speed*dt/w*100));
+   const ny=Math.max(15,Math.min(88,st.y+dy/len*speed*dt/h*100));
+   if(!blocked(nx,st.y))st.x=nx;
+   if(!blocked(st.x,ny))st.y=ny;
    st.frame+=dt;
    if(dx<0)st.facing='left';else if(dx>0)st.facing='right';
   }else st.frame=0;
-  const near=destinations.find(d=>Math.hypot((st.x-d.x)*1.3,st.y-d.y)<15);
+  const near=destinations.find(d=>Math.hypot((st.x-d.x)*map.clientWidth/100,(st.y-d.y)*map.clientHeight/100)<Math.max(48,Math.min(95,Math.min(map.clientWidth,map.clientHeight)*.14)));
+  buildings.forEach((b,i)=>b.classList.toggle('town-near',near===destinations[i]));
   st.near=near||null;
   enter.disabled=!near;
   enter.textContent=near?`${near.name}に入る（L）`:'近づいて入る（L）';
   hint.textContent=near?`${near.name}に到着！ Lキーで入る`:'WASD 移動 / L 入る';
-  player.style.left=st.x+'%';player.style.top=st.y+'%';
+  player.style.left=shadow.style.left=st.x+'%';player.style.top=shadow.style.top=st.y+'%';
   const c=character();
   let a,frame;
-  if(moving){
+  const jumpAnim=c.animations.jump;
+  const jumpDuration=jumpAnim.count/jumpAnim.fps;
+  let jumpTime=st.jumpAt===null?null:Math.max(0,(timestamp-st.jumpAt)/1000);
+  if(jumpTime!==null&&jumpTime>=jumpDuration){st.jumpAt=null;jumpTime=null}
+  const lift=jumpTime===null?0:Math.sin(Math.PI*jumpTime/jumpDuration);
+  player.style.setProperty('--jump-lift',`${-lift*player.offsetHeight*.42}px`);
+  shadow.style.opacity=String(.52-lift*.22);
+  shadow.style.setProperty('--shadow-scale',String(1-lift*.30));
+  if(jumpTime!==null){
+   a=jumpAnim;frame=Math.min(a.count-1,Math.floor(jumpTime*a.fps));
+  }else if(moving){
    a=c.animations[st.facing];
    frame=Math.floor(st.frame*a.fps)%a.count;
   }else{
@@ -86,8 +113,7 @@ function city(){
     frame=Math.floor(timestamp/1000*a.fps)%a.count;
    }
   }
-  player.style.backgroundImage=`url("${c.sprite}")`;
-  player.style.backgroundPosition=`-${(frame+(a.start||0))*c.frame[0]}px -${a.row*c.frame[1]}px`;
+  player.style.backgroundPosition=`${(frame+(a.start||0))*100/(c.columns-1)}% ${a.row*100/(c.rows-1)}%`;
   st.raf=requestAnimationFrame(update);
  }
  enter.onclick=()=>{if(cityState?.near)cityState.near.go()};
@@ -231,18 +257,14 @@ async function musicSelect(){
 }
 function settingsScreen(){
  stopPreview();songSelectState=null;
- view(`<section class="panel settings-panel"><span class="sub">LIVE SETTINGS</span><h2>⚙ プレイ設定</h2><p>判定タイミング調整</p><p class="muted">音とノーツがずれるときに調整できます。＋にすると判定が早く、−にすると遅くなります。</p><div class="timing-control"><button id="timing-minus" class="alt" aria-label="10ミリ秒減らす">−10</button><input id="timing-slider" type="range" min="-200" max="200" step="5" value="${timingOffsetMs}" aria-label="判定タイミング調整"><button id="timing-plus" class="alt" aria-label="10ミリ秒増やす">＋10</button></div><strong class="timing-value" id="timing-value">${timingOffsetMs>0?'+':''}${timingOffsetMs} ms</strong><p>ノーツの流れる速さ</p><p class="muted">譜面作成画面で指定したBPMを基準に、倍率で調整します。×1.0が標準速度です。</p><div class="timing-control"><button id="speed-minus" class="alt">−0.1</button><input id="speed-slider" type="range" min="0.5" max="2" step="0.1" value="${noteSpeed}" aria-label="ノーツ速度"><button id="speed-plus" class="alt">＋0.1</button></div><strong class="timing-value" id="speed-value">×${noteSpeed.toFixed(1)}</strong><div class="actions"><button id="timing-reset" class="alt">初期値に戻す</button><button id="settings-back">楽曲選択へ</button></div></section>`);
+ view(`<section class="panel settings-panel"><h2>プレイ設定</h2><div class="setting-rows"><div class="setting-row"><label for="timing-slider">判定タイミング</label><input id="timing-slider" type="range" min="-200" max="200" step="5" value="${timingOffsetMs}"><output id="timing-value" for="timing-slider">${timingOffsetMs>0?'+':''}${timingOffsetMs} ms</output></div><div class="setting-row"><label for="speed-slider">ノーツ速度</label><input id="speed-slider" type="range" min="0.5" max="2" step="0.1" value="${noteSpeed}"><output id="speed-value" for="speed-slider">×${noteSpeed.toFixed(1)}</output></div></div><div class="actions"><button id="timing-reset" class="alt">初期値に戻す</button><button id="settings-back">楽曲選択へ</button></div></section>`);
  const slider=$('#timing-slider'),value=$('#timing-value');
  function update(n){timingOffsetMs=Math.max(-200,Math.min(200,Math.round(n/5)*5));slider.value=String(timingOffsetMs);value.textContent=(timingOffsetMs>0?'+':'')+timingOffsetMs+' ms';savePlaySettings()}
  slider.oninput=()=>update(Number(slider.value));
- $('#timing-minus').onclick=()=>update(timingOffsetMs-10);
- $('#timing-plus').onclick=()=>update(timingOffsetMs+10);
- $('#timing-reset').onclick=()=>update(0);
+ $('#timing-reset').onclick=()=>{update(0);updateSpeed(1)};
  const speedSlider=$('#speed-slider'),speedValue=$('#speed-value');
  function updateSpeed(n){noteSpeed=Math.max(.5,Math.min(2,Math.round(n*10)/10));speedSlider.value=String(noteSpeed);speedValue.textContent='×'+noteSpeed.toFixed(1);savePlaySettings()}
  speedSlider.oninput=()=>updateSpeed(Number(speedSlider.value));
- $('#speed-minus').onclick=()=>updateSpeed(noteSpeed-.1);
- $('#speed-plus').onclick=()=>updateSpeed(noteSpeed+.1);
  $('#settings-back').onclick=musicSelect;
 }
 // Song selection takes priority over the general J/K/L menu navigation.
@@ -315,7 +337,7 @@ else if(g.combo>=30){anim=anims.wait;animTime=Math.max(0,t)}
 const frame=(anim.start||0)+(special?Math.min(anim.count-1,Math.floor(animTime*anim.fps)):Math.floor(animTime*anim.fps)%anim.count);
 const img=g.img;
 if(img.complete&&img.naturalWidth){
- const fw=ch.frame[0],fh=ch.frame[1];
+ const fw=img.naturalWidth/ch.columns,fh=img.naturalHeight/ch.rows;
  const bounce=special?0:pulse*(g.combo>=30?11:7);
  const sway=special?0:Math.sin(Math.max(0,t)/beatSeconds*Math.PI)*Math.min(0.085,0.035+g.combo*.0008);
  c.save();c.translate(cx,334-bounce);c.rotate(sway);
