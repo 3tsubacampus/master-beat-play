@@ -788,3 +788,21 @@ body:has(.game-shell) ::selection{background:transparent;color:inherit}
 .live-doors .live-door-lock i{display:block;position:absolute;inset:16%;border:1px solid #43cfff;box-shadow:0 0 7px #3ec6ff55}
 .live-doors .live-door-lock i+i{inset:32%;border-color:#f49ceb;background:#80eaff;box-shadow:0 0 12px #77eaff}
 @media(prefers-reduced-motion:reduce){.live-doors.doors-closed .live-door-lock{transition-delay:0s}.live-doors .live-door-lock i{display:block}}
+
+/* v69: paged 52-idol selector with single-tap type filters; list uses exact neutral-cell crops. */
+.panel.idol-list-panel{
+ --idol-card-h:min(220px,26dvh,max(40px,calc((100dvh - 205px)/2)),calc((100vw - 44px)/4 * 1.22));
+ grid-template-rows:auto auto auto auto;
+}
+.idol-list-panel .idol-list-sprite{object-fit:contain;display:block;max-width:100%;max-height:100%;pointer-events:none;user-select:none}
+.idol-list-empty{min-height:0;min-width:0}
+.idol-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(3px,1vw,10px)}
+.idol-filters button{padding:7px 3px;min-width:0;font-size:clamp(10px,2.8vw,15px);white-space:nowrap;line-height:1.2;border-radius:8px}
+.idol-filters [aria-pressed=true]{color:#fff;background:#6246a4;border-color:#e1c0ff;box-shadow:0 0 8px #d08fff77}
+.idol-filters [data-idol-filter="Fairy"][aria-pressed=true]{background:#244c98;border-color:#8bcaff}
+.idol-filters [data-idol-filter="Princess"][aria-pressed=true]{background:#9f3675;border-color:#ffaddd}
+.idol-filters [data-idol-filter="Angel"][aria-pressed=true]{background:#9c7319;border-color:#fff0a8}
+.idol-filters button.idol-cursor{outline:2px solid white;outline-offset:2px;filter:brightness(1.15);transform:none}
+.idol-filter-count{font-size:clamp(10px,2.5vw,14px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.portrait:not(.sprite-canvas-ready),.city-player:not(.sprite-canvas-ready){background-size:contain!important;background-position:center!important;background-repeat:no-repeat}
+@media(max-height:440px){.panel.idol-list-panel{--idol-card-h:min(20dvh,max(30px,calc((100dvh - 165px)/2)),calc((100vw - 44px)/4 * 1.22));gap:3px}.idol-filters button{padding:3px}.idol-list-footer button{padding:4px 10px}}

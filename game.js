@@ -7,7 +7,7 @@ const CHARACTERS=[{id:'ayumu',name:'舞浜 歩',imageColor:'#e65aa8',voice:'あ�
 {"id":"umi","name":"高坂 海美","imageColor":"#e9739b","selectLine":"体を動かしたくてウズウズしてるよ！ 一緒にライブしよっ！","voice":"高坂海美だよ！ プロデューサー、名前を教えてっ！","profile":"765プロダクション / 16歳 / バレエ","sprite":"assets/umi.png?v=68","frame":[576,624],"columns":8,"rows":10,"animations":{"idle":{"row":0,"count":7,"fps":5},"neutral":{"row":0,"count":1,"fps":1},"right":{"row":1,"count":6,"fps":9},"left":{"row":2,"count":6,"fps":9},"wave":{"row":3,"count":4,"fps":6},"jump":{"row":4,"count":5,"fps":8},"fail":{"row":5,"count":8,"fps":8},"wait":{"row":6,"count":6,"fps":5},"joy":{"row":6,"count":6,"fps":7},"work":{"row":7,"count":6,"fps":7},"check":{"row":7,"count":6,"fps":6},"lookA":{"row":8,"count":8,"fps":7},"lookB":{"row":9,"count":8,"fps":7}},reply:n=>n+"プロデューサーだね！ 一緒に全力でいこーっ！",returnReply:n=>n+"プロデューサー！ 準備はバッチリだよ、行こ行こ！"},
 {"id":"konomi","name":"馬場 このみ","imageColor":"#f1becb","selectLine":"大人の余裕ってものを、ステージで見せてあげるわ！","voice":"馬場このみよ。あなたがプロデューサーさん？ お名前を教えてちょうだい。","profile":"765プロダクション / 24歳 / 麻雀","sprite":"assets/konomi.png?v=68","frame":[576,624],"columns":8,"rows":10,"animations":{"idle":{"row":0,"count":7,"fps":5},"neutral":{"row":0,"count":1,"fps":1},"right":{"row":1,"count":6,"fps":9},"left":{"row":2,"count":6,"fps":9},"wave":{"row":3,"count":4,"fps":6},"jump":{"row":4,"count":5,"fps":8},"fail":{"row":5,"count":8,"fps":8},"wait":{"row":6,"count":6,"fps":5},"joy":{"row":6,"count":6,"fps":7},"work":{"row":7,"count":6,"fps":7},"check":{"row":7,"count":6,"fps":6},"lookA":{"row":8,"count":8,"fps":7},"lookB":{"row":9,"count":8,"fps":7}},reply:n=>n+"プロデューサーさんね。これからよろしく頼むわ！",returnReply:n=>n+"プロデューサーさん、今日もお姉さんに任せてちょうだい！"},
 {"id":"momoko","name":"周防 桃子","imageColor":"#efb864","selectLine":"桃子ならちゃんとできるよ。お兄ちゃんも頑張ってね。","voice":"周防桃子だよ。お兄ちゃん、プロデューサーなんでしょ？ 名前は？","profile":"765プロダクション / 11歳 / 演技や台詞の暗記","sprite":"assets/momoko.png?v=68","frame":[576,624],"columns":8,"rows":10,"animations":{"idle":{"row":0,"count":7,"fps":5},"neutral":{"row":0,"count":1,"fps":1},"right":{"row":1,"count":6,"fps":9},"left":{"row":2,"count":6,"fps":9},"wave":{"row":3,"count":4,"fps":6},"jump":{"row":4,"count":5,"fps":8},"fail":{"row":5,"count":8,"fps":8},"wait":{"row":6,"count":6,"fps":5},"joy":{"row":6,"count":6,"fps":7},"work":{"row":7,"count":6,"fps":7},"check":{"row":7,"count":6,"fps":6},"lookA":{"row":8,"count":8,"fps":7},"lookB":{"row":9,"count":8,"fps":7}},reply:n=>n+"お兄ちゃんね。桃子のこと、よろしくね。",returnReply:n=>n+"お兄ちゃん、桃子の出番だよね？ ちゃんと見ててね。"},
-{"id":"yayoi","name":"高槻 やよい","imageColor":"#f39939","selectLine":"みんなに元気をいっぱい届けられるように頑張りますっ！","voice":"高槻やよいですっ！ プロデューサーのお名前、教えてください！","profile":"765プロダクション / 14歳 / 節約、家庭菜園","sprite":"assets/yayoi-lossless.webp?v=68","frame":[576,624],"columns":8,"rows":10,"animations":{"idle":{"row":0,"count":7,"fps":5},"neutral":{"row":0,"count":1,"fps":1},"right":{"row":1,"count":6,"fps":9},"left":{"row":2,"count":6,"fps":9},"wave":{"row":3,"count":4,"fps":6},"jump":{"row":4,"count":5,"fps":8},"fail":{"row":5,"count":8,"fps":8},"wait":{"row":6,"count":6,"fps":5},"joy":{"row":6,"count":6,"fps":7},"work":{"row":7,"count":6,"fps":7},"check":{"row":7,"count":6,"fps":6},"lookA":{"row":8,"count":8,"fps":7},"lookB":{"row":9,"count":8,"fps":7}},reply:n=>n+"プロデューサーですねっ！ よろしくお願いしますー！",returnReply:n=>n+"プロデューサー！ 今日も一緒に頑張りましょうねっ！"},
+{"id":"yayoi","name":"高槻 やよい","imageColor":"#f39939","selectLine":"みんなに元気をいっぱい届けられるように頑張りますっ！","voice":"高槻やよいですっ！ プロデューサーのお名前、教えてください！","profile":"765プロダクション / 14歳 / 節約、家庭菜園","sprite":"assets/yayoi.png?v=68","frame":[576,624],"columns":8,"rows":10,"animations":{"idle":{"row":0,"count":7,"fps":5},"neutral":{"row":0,"count":1,"fps":1},"right":{"row":1,"count":6,"fps":9},"left":{"row":2,"count":6,"fps":9},"wave":{"row":3,"count":4,"fps":6},"jump":{"row":4,"count":5,"fps":8},"fail":{"row":5,"count":8,"fps":8},"wait":{"row":6,"count":6,"fps":5},"joy":{"row":6,"count":6,"fps":7},"work":{"row":7,"count":6,"fps":7},"check":{"row":7,"count":6,"fps":6},"lookA":{"row":8,"count":8,"fps":7},"lookB":{"row":9,"count":8,"fps":7}},reply:n=>n+"プロデューサーですねっ！ よろしくお願いしますー！",returnReply:n=>n+"プロデューサー！ 今日も一緒に頑張りましょうねっ！"},
 {"id":"nao","name":"横山 奈緒","imageColor":"#788bc5","selectLine":"一緒に会場を盛り上げよな！ 私、めっちゃ頑張るで！","voice":"横山奈緒やで！ プロデューサーさん、名前なんていうん？","profile":"765プロダクション / 17歳 / スタミナがある","sprite":"assets/nao.png?v=68","frame":[576,624],"columns":8,"rows":10,"animations":{"idle":{"row":0,"count":7,"fps":5},"neutral":{"row":0,"count":1,"fps":1},"right":{"row":1,"count":6,"fps":9},"left":{"row":2,"count":6,"fps":9},"wave":{"row":3,"count":4,"fps":6},"jump":{"row":4,"count":5,"fps":8},"fail":{"row":5,"count":8,"fps":8},"wait":{"row":6,"count":6,"fps":5},"joy":{"row":6,"count":6,"fps":7},"work":{"row":7,"count":6,"fps":7},"check":{"row":7,"count":6,"fps":6},"lookA":{"row":8,"count":8,"fps":7},"lookB":{"row":9,"count":8,"fps":7}},reply:n=>n+"プロデューサーさんやな！ これからよろしゅうな！",returnReply:n=>n+"プロデューサーさん、今日も楽しいライブにしよな！"}
 ];
 // Profile facts: https://millionlive-theaterdays.idolmaster-official.jp/idol/ (individual idol pages).
@@ -27,6 +27,32 @@ const IDOL_PROFILES={
  yayoi:{"reading":"たかつき やよい","type":"Angel","age":"14歳","birthday":"3月25日","blood":"O型","sign":"牡羊座","hand":"右","height":"145cm","weight":"37kg","measurements":"74 / 54 / 78","origin":"埼玉県","hobby":"オセロ、野球","skill":"節約、家庭菜園","favorite":"家族"},
  nao:{"reading":"よこやま なお","type":"Princess","age":"17歳","birthday":"2月12日","blood":"O型","sign":"水瓶座","hand":"右","height":"159cm","weight":"46kg","measurements":"84 / 57 / 83","origin":"大阪府","hobby":"銭湯＆温泉巡り","skill":"スタミナがある","favorite":"友達とおしゃべり"}
 };
+// v69: add the entire 765 MILLION ALLSTARS roster without changing the existing save key.
+const IDOL_TYPES=['ALL','Fairy','Princess','Angel'];
+const IDOL_ROW_COUNTS=Object.freeze([7,6,6,4,5,8,6,6,8,8]);
+const makeModernAnimations=()=>({
+ idle:{row:0,count:7,fps:5},neutral:{row:0,count:1,fps:1},
+ right:{row:1,count:6,fps:9},left:{row:2,count:6,fps:9},
+ wave:{row:3,count:4,fps:6},jump:{row:4,count:5,fps:8},fail:{row:5,count:8,fps:8},
+ wait:{row:6,count:6,fps:5},joy:{row:6,count:6,fps:7},
+ work:{row:7,count:6,fps:7},check:{row:7,count:6,fps:6},
+ lookA:{row:8,count:8,fps:7},lookB:{row:9,count:8,fps:7}
+});
+const fillIdolName=(line,name)=>String(line).split('${name}').join(name);
+if(!Array.isArray(window.IDOL_ROSTER_V69))throw Error('アイドルのデータを読み込めませんでした');
+for(const entry of window.IDOL_ROSTER_V69){
+ const {id,name,imageColor,selectLine,voice,reply,returnReply,profileFacts}=entry;
+ const existing=CHARACTERS.find(c=>c.id===id);
+ if(existing){existing.imageColor=imageColor;IDOL_PROFILES[id]={...IDOL_PROFILES[id],...profileFacts};continue}
+ CHARACTERS.push({id,name,imageColor,selectLine,voice,reply:n=>fillIdolName(reply,n),returnReply:n=>fillIdolName(returnReply,n),profile:`765プロダクション / ${profileFacts.age} / ${profileFacts.skill}`,frame:[576,624],columns:8,rows:10,animations:makeModernAnimations()});
+ IDOL_PROFILES[id]=profileFacts;
+}
+for(const c of CHARACTERS){
+ c.sprite=`assets/${c.id}.png?v=69`;c.thumb=`assets/portraits/${c.id}.png?v=69`;c.frame=[576,624];
+ // Existing 4 legacy sheets retain their 11-row / per-character running count.
+ if(c.rows===10)c.animations=makeModernAnimations();
+}
+if(CHARACTERS.length!==52||new Set(CHARACTERS.map(c=>c.id)).size!==52)throw Error('アイドルのデータが52人分揃っていません');
 const KEY_TO_LANE={e:0,f:1,j:2,i:3};
 const LANE_NAMES=['E','F','J','I'];
 const STORE='masterbeat_v1';
@@ -147,25 +173,33 @@ function playTownBgm(){
 // Non-live sprites: crop the selected cell at source resolution, then scale only
 // the cell with high-quality sampling. Keep the decoded sheets and frame cache bounded.
 const spriteFrames=new Map(),spritePending=new Map(),spriteStates=new WeakMap();
-let activeSheet=null,spriteQueue=Promise.resolve();
+const MAX_CACHED_FRAMES=24;
+let activeSheet=null,spriteQueue=Promise.resolve(),spriteEpoch=0;
+function resetSpriteView(){
+ spriteEpoch++;activeSheet=null;spriteFrames.clear();spritePending.clear();
+}
 function loadSpriteSheet(c){
  if(activeSheet?.url===c.sprite)return activeSheet.promise;
  const promise=new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=c.sprite});
- activeSheet={url:c.sprite,promise};return promise;
+ activeSheet={url:c.sprite,promise};promise.catch(()=>{if(activeSheet?.promise===promise)activeSheet=null});return promise;
 }
 function spriteFrameKey(c,row,col){return c.sprite+'|'+row+'|'+col}
 function getSpriteFrame(c,row,col){
- const key=spriteFrameKey(c,row,col);
+ const key=spriteFrameKey(c,row,col),epoch=spriteEpoch;
  if(spriteFrames.has(key)){const frame=spriteFrames.get(key);spriteFrames.delete(key);spriteFrames.set(key,frame);return Promise.resolve(frame)}
- if(spritePending.has(key))return spritePending.get(key);
+ const pending=spritePending.get(key);if(pending?.epoch===epoch)return pending.task;
+ // Queue full-sheet decoding and cancel obsolete queued work at screen changes.
  const task=spriteQueue.then(async()=>{
+  if(epoch!==spriteEpoch)throw Error('sprite view changed');
   const img=await loadSpriteSheet(c),fw=img.naturalWidth/c.columns,fh=img.naturalHeight/c.rows;
+  if(epoch!==spriteEpoch)throw Error('sprite view changed');
   const cell=document.createElement('canvas');cell.width=Math.round(fw);cell.height=Math.round(fh);
   const ctx=cell.getContext('2d');ctx.drawImage(img,col*fw,row*fh,fw,fh,0,0,cell.width,cell.height);
-  spriteFrames.set(key,cell);while(spriteFrames.size>48)spriteFrames.delete(spriteFrames.keys().next().value);
+  spriteFrames.set(key,cell);while(spriteFrames.size>MAX_CACHED_FRAMES)spriteFrames.delete(spriteFrames.keys().next().value);
   return cell;
  });
- spriteQueue=task.catch(()=>{});spritePending.set(key,task);task.then(()=>spritePending.delete(key),()=>spritePending.delete(key));return task;
+ const entry={epoch,task};spriteQueue=task.catch(()=>{});spritePending.set(key,entry);
+ const cleanup=()=>{if(spritePending.get(key)===entry)spritePending.delete(key)};task.then(cleanup,cleanup);return task;
 }
 function paintSprite(el,state,cell,key){
  if(!el.isConnected||state.key!==key)return;
@@ -182,8 +216,7 @@ function renderSpriteFrame(el,c,row,col){
  if(!state){const cv=document.createElement('canvas');cv.className='sprite-frame';cv.setAttribute('aria-hidden','true');el.append(cv);state={canvas:cv,key:null,painted:null,cell:null};spriteStates.set(el,state);spriteObserver?.observe(el)}
  if(state.key===key){if(state.cell&&state.painted===key)paintSprite(el,state,state.cell,key);return}
  state.key=key;
- // CSS fallback remains available until the high-quality frame is ready.
- el.style.backgroundPosition=`${col*100/Math.max(1,c.columns-1)}% ${row*100/Math.max(1,c.rows-1)}%`;
+ // An exact neutral-cell PNG is shown until the requested high-quality frame is ready.
  const cached=spriteFrames.get(key);
  if(cached){paintSprite(el,state,cached,key);return}
  getSpriteFrame(c,row,col).then(cell=>paintSprite(el,state,cell,key)).catch(()=>{});
@@ -194,21 +227,27 @@ function initSpriteViews(){
  }
 }
 let portraitRaf=0;
-function view(html,{keepTown=false}={}){spriteObserver?.disconnect();cancelAnimationFrame(portraitRaf);if(homeKeyHandler){document.removeEventListener('keydown',homeKeyHandler);homeKeyHandler=null}if(!keepTown)stopTownBgm();stopGame();if(cityState){cancelAnimationFrame(cityState.raf);cityState=null}screen.innerHTML=html;userLabel();initSpriteViews()}
+function view(html,{keepTown=false}={}){resetSpriteView();spriteObserver?.disconnect();cancelAnimationFrame(portraitRaf);if(homeKeyHandler){document.removeEventListener('keydown',homeKeyHandler);homeKeyHandler=null}if(!keepTown)stopTownBgm();stopGame();if(cityState){cancelAnimationFrame(cityState.raf);cityState=null}screen.innerHTML=html;userLabel();initSpriteViews()}
 function animatePortrait(interactive=false){
- const el=screen.querySelector('.portrait');if(!el)return;const c=character(),anims=c.animations;let motion='idle',started=performance.now();
+ const el=screen.querySelector('.portrait');if(!el)return;const c=character(),anims=c.animations;let motion='idle',started=performance.now(),tapIndex=0;
  el.classList.remove('portrait-animated');el.classList.add('portrait-live');
- if(interactive){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',c.name+'のモーション');const trigger=()=>{const candidates=['wave','jump','work','check',anims.joy?'joy':'wait'].filter(n=>anims[n]&&n!==motion);motion=candidates[Math.floor(Math.random()*candidates.length)]||'idle';started=performance.now();fieldSound()};el.onclick=trigger;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();trigger()}}}
+ if(interactive){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',c.name+'のモーション');const trigger=()=>{const order=['wave','jump','work',anims.joy?'joy':'wait'];motion=order[tapIndex++%order.length];started=performance.now();fieldSound()};el.onclick=trigger;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();trigger()}}}
  function frame(t){if(!el.isConnected)return;let a=anims[motion],elapsed=(t-started)/1000;if(motion!=='idle'&&elapsed>=a.count/a.fps){motion='idle';started=t;a=anims.idle;elapsed=0}const i=(a.start||0)+Math.floor(Math.max(0,elapsed)*a.fps)%a.count;renderSpriteFrame(el,c,a.row,i);portraitRaf=requestAnimationFrame(frame)}portraitRaf=requestAnimationFrame(frame)
 }
-function portrait(extra=''){const c=character();return `<div class="portrait ${extra}" data-sprite-id="${c.id}" data-sprite-row="0" data-sprite-col="0" style="background-image:url('${c.sprite}');--idol-glow:${c.imageColor||'#d58cff'};--sheet-cols:${c.columns};--sheet-rows:${c.rows};--idle-steps:${c.animations.idle.count};--idle-pos:${c.animations.idle.count*100/(c.columns-1)}%;--idle-duration:${c.animations.idle.count/c.animations.idle.fps}s" aria-label="${c.name}"></div>`}
-function title(){view(`<section class="title-panel"><p class="sub">✦ THE SPARKLING RHYTHM WORLD ✦</p><h1 class="hero">M@STER BEAT</h1><div class="actions"><button id="start">スタート！</button></div></section>`);$('#start').onclick=()=>{if(save.name&&CHARACTERS.some(c=>c.id===save.character)){selected=Math.max(0,CHARACTERS.findIndex(c=>c.id===save.character));city()}else choose()}}
+function portrait(extra=''){const c=character();return `<div class="portrait ${extra}" data-sprite-id="${c.id}" data-sprite-row="0" data-sprite-col="0" style="background-image:url('${c.thumb}');background-size:contain;background-position:center;--idol-glow:${c.imageColor||'#d58cff'};--sheet-cols:${c.columns};--sheet-rows:${c.rows};--idle-steps:${c.animations.idle.count};--idle-pos:${c.animations.idle.count*100/(c.columns-1)}%;--idle-duration:${c.animations.idle.count/c.animations.idle.fps}s" aria-label="${c.name}"></div>`}
+function title(){view(`<section class="title-panel"><p class="sub">✦ THE SPARKLING RHYTHM WORLD ✦</p><h1 class="hero">M@STER BEAT</h1><div class="actions"><button id="start">スタート！</button></div></section>`);$('#start').onclick=()=>{if(save.name&&CHARACTERS.some(c=>c.id===save.character)){selected=Math.max(0,CHARACTERS.findIndex(c=>c.id===save.character));city()}else {idolFilter='ALL';choose()}}}
 document.addEventListener('keydown',e=>{
  const start=screen.querySelector('.title-panel #start');
  if(!start||e.key.toLowerCase()!=='l'||e.ctrlKey||e.altKey||e.metaKey)return;
  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)start.click();
 },true);
-let idolListPage=0;
+let idolListPage=0,idolFilter='ALL';
+function filteredIdolIndices(filter=idolFilter){return CHARACTERS.map((_,i)=>i).filter(i=>filter==='ALL'||IDOL_PROFILES[CHARACTERS[i].id]?.type===filter)}
+function idolDetailPage(){const i=filteredIdolIndices().indexOf(selected);return Math.max(0,Math.floor(i/idolPageSize()))}
+function stepIdolDetail(delta){const ids=filteredIdolIndices(),i=ids.indexOf(selected);selected=ids[(Math.max(0,i)+delta+ids.length)%ids.length];idolDetail()}
+function setIdolFilter(type,keyboard=false){
+ idolFilter=type===idolFilter?'ALL':type;choose(0,keyboard?type:null);
+}
 const MENU_DIRECTIONS={w:[0,-1],a:[-1,0],s:[0,1],d:[1,0]};
 function menuTextEntry(e){return e.isComposing||e.target.closest?.('input:not([type="range"]),textarea,select,[contenteditable]:not([contenteditable="false"])')}
 function visibleButtons(root=screen){return [...root.querySelectorAll('button:not(:disabled)')].filter(b=>b.getClientRects().length>0&&!b.closest('[hidden]'))}
@@ -231,14 +270,15 @@ function setIdolListCursor(list,button,mode){
  idolListCursor=button;idolListCursorMode=mode;
 }
 function closeIdolList(){if(save.name){selected=Math.max(0,CHARACTERS.findIndex(x=>x.id===save.character));office()}else title()}
-function choose(page=null){
- const size=idolPageSize(),pages=Math.max(1,Math.ceil(CHARACTERS.length/size));
- idolListPage=Math.max(0,Math.min(pages-1,Number.isInteger(page)?page:Math.floor(selected/size)));
- const start=idolListPage*size,items=CHARACTERS.slice(start,start+size);
- const cards=items.map((c,i)=>`<button type="button" class="idol-list-card" data-idol-index="${start+i}" aria-label="${c.name}" style="--idol-glow:${c.imageColor||'#d58cff'}"><span class="idol-list-sprite" data-sprite-id="${c.id}" data-sprite-row="0" data-sprite-col="0" style="--sheet-cols:${c.columns};--sheet-rows:${c.rows}"></span></button>`).join('');
- const comingSoon=Array.from({length:size-items.length},()=>'<div class="idol-list-coming" aria-label="後日登場予定"><span>後日登場予定</span></div>').join('');
+function choose(page=null,focusFilter=null){
+ const size=idolPageSize(),indices=filteredIdolIndices(),pages=Math.max(1,Math.ceil(indices.length/size));
+ idolListPage=Math.max(0,Math.min(pages-1,Number.isInteger(page)?page:idolDetailPage()));
+ const start=idolListPage*size,items=indices.slice(start,start+size);
+ const cards=items.map(index=>{const c=CHARACTERS[index];return `<button type="button" class="idol-list-card" data-idol-index="${index}" aria-label="${c.name}" style="--idol-glow:${c.imageColor||'#d58cff'}"><img class="idol-list-sprite" src="${c.thumb}" alt="" decoding="async" loading="lazy" width="576" height="624" draggable="false"></button>`}).join('');
+ const blanks=Array.from({length:size-items.length},()=>'<div class="idol-list-empty" aria-hidden="true"></div>').join('');
  const nav=pages>1?`<button type="button" class="alt" id="idol-prev-page" ${idolListPage===0?'disabled':''} aria-label="前のページ">❮</button><span class="idol-page-count">${idolListPage+1} / ${pages}</span><button type="button" class="alt" id="idol-next-page" ${idolListPage===pages-1?'disabled':''} aria-label="次のページ">❯</button>`:'';
- view(`<section class="panel idol-list-panel"><h2>プレイキャラを選ぼう</h2><div class="idol-list-grid">${cards}${comingSoon}</div><div class="idol-list-footer"><div class="idol-page-nav">${nav}</div><button class="alt" id="idol-list-back">戻る</button></div></section>`);
+ const filters=IDOL_TYPES.map(type=>`<button type="button" class="alt idol-filter" data-idol-filter="${type}" aria-pressed="${type===idolFilter}">${type}</button>`).join('');
+ view(`<section class="panel idol-list-panel"><h2>プレイキャラを選ぼう</h2><div class="idol-filters" role="group" aria-label="アイドルのタイプで絞り込み">${filters}</div><div class="idol-list-grid">${cards}${blanks}</div><div class="idol-list-footer"><div class="idol-page-nav">${nav}<span class="idol-filter-count" aria-live="polite">${indices.length}人</span></div><button class="alt" id="idol-list-back">戻る</button></div></section>`);
  const list=screen.querySelector('.idol-list-panel');
  setIdolListCursor(list,null,null);
  // One explicit cursor, never a persistent CSS hover after switching input modes.
@@ -255,20 +295,22 @@ function choose(page=null){
  for(const card of screen.querySelectorAll('[data-idol-index]')){
   card.onclick=()=>{selected=Number(card.dataset.idolIndex);idolDetail()};
  }
+ for(const b of list.querySelectorAll('[data-idol-filter]'))b.onclick=e=>setIdolFilter(b.dataset.idolFilter,e.detail===0);
+ if(focusFilter){const b=list.querySelector(`[data-idol-filter="${focusFilter}"]`);if(b){setIdolListCursor(list,b,'keyboard');b.focus({preventScroll:true})}}
  $('#idol-list-back').onclick=closeIdolList;
  const prev=$('#idol-prev-page'),next=$('#idol-next-page');
- if(prev)prev.onclick=()=>{selected=Math.max(0,(idolListPage-1)*size);choose(idolListPage-1)};
- if(next)next.onclick=()=>{selected=Math.min(CHARACTERS.length-1,(idolListPage+1)*size);choose(idolListPage+1)};
+ if(prev)prev.onclick=()=>{selected=indices[Math.max(0,(idolListPage-1)*size)];choose(idolListPage-1)};
+ if(next)next.onclick=()=>{selected=indices[Math.min(indices.length-1,(idolListPage+1)*size)];choose(idolListPage+1)};
 }
 function idolDetail(){
  const c=character(),p=IDOL_PROFILES[c.id]||{};
  const fact=(label,key,wide=false)=>`<div class="idol-fact${wide?' idol-fact-wide':''}"><dt>${label}</dt><dd>${p[key]||'—'}</dd></div>`;
  const facts=[fact('年齢','age'),fact('誕生日','birthday'),fact('血液型','blood'),fact('星座','sign'),fact('利き手','hand'),fact('身長','height'),fact('体重','weight'),fact('出身地','origin'),fact('スリーサイズ','measurements',true),fact('趣味','hobby',true),fact('特技','skill',true),fact('好きなもの','favorite',true)].join('');
  view(`<div class="idol-detail-shell"><button class="alt idol-out-arrow" id="prev" aria-label="前のアイドル">❮</button><section class="panel idol-detail-panel" style="--idol-glow:${c.imageColor||'#d58cff'}"><div class="idol-detail-main"><div class="idol-detail-visual">${portrait('portrait-animated')}</div><div class="idol-detail-info"><div class="idol-nameplate"><span class="idol-reading">${p.reading||''}</span><h2>${c.name}</h2><div class="idol-credit">${p.type||''}</div></div><dl class="idol-facts">${facts}</dl></div></div><div class="bubble idol-detail-dialogue">「${c.selectLine||(c.id==='chihaya'?'歌なら、私に任せてください。':'よーし、アタシに任せて！')}」</div><div class="actions idol-detail-actions"><button id="confirm">このアイドルに決定！</button><button class="alt" id="back">戻る</button></div></section><button class="alt idol-out-arrow" id="next" aria-label="次のアイドル">❯</button></div>`);
- $('#prev').onclick=()=>{selected=(selected+CHARACTERS.length-1)%CHARACTERS.length;idolDetail()};
- $('#next').onclick=()=>{selected=(selected+1)%CHARACTERS.length;idolDetail()};
+ $('#prev').onclick=()=>stepIdolDetail(-1);
+ $('#next').onclick=()=>stepIdolDetail(1);
  $('#confirm').onclick=()=>{if(save.name){save.character=c.id;persist();greeting(true)}else story()};
- $('#back').onclick=()=>choose(Math.floor(selected/idolPageSize()));
+ $('#back').onclick=()=>choose(idolDetailPage());
  animatePortrait(true);
 }
 document.addEventListener('keydown',e=>{
@@ -277,14 +319,14 @@ document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();if(!['j','k','l','escape','w','a','s','d'].includes(k))return;
  e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
  if(detail){
-  if(k==='j'||k==='k'){selected=(selected+(k==='j'?-1:1)+CHARACTERS.length)%CHARACTERS.length;idolDetail()}
+  if(k==='j'||k==='k'){stepIdolDetail(k==='j'?-1:1)}
   else if(MENU_DIRECTIONS[k]){const buttons=visibleButtons(detail);const focused=document.activeElement;spatialChoice(buttons,buttons.includes(focused)?focused:$('#confirm'),k)?.focus({preventScroll:true})}
   else if(k==='escape')$('#back').click();
   else {const focused=document.activeElement;((focused instanceof HTMLButtonElement&&detail.contains(focused))?focused:$('#confirm')).click()}
  }else{
   if(k==='escape'){$('#idol-list-back').click();return}
   const buttons=idolListControls(list);
-  const initial=list.querySelector(`[data-idol-index="${selected}"]`)||buttons[0];
+  const initial=list.querySelector(`[data-idol-index="${selected}"]`)||list.querySelector('[data-idol-index]')||buttons[0];
   const current=buttons.includes(idolListCursor)?idolListCursor:initial;
   if(k==='l'){current?.click();return}
   const old=buttons.indexOf(current);
@@ -315,8 +357,8 @@ function city(position=null){
  player.addEventListener('click',e=>{e.stopPropagation();jump()});
  player.addEventListener('contextmenu',e=>e.preventDefault());
  player.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();jump()}});
- player.style.backgroundImage=`url("${character().sprite}")`;
- player.style.backgroundSize=`${character().columns*100}% ${character().rows*100}%`;
+ player.style.backgroundImage=`url("${character().thumb}")`;
+ player.style.backgroundSize='contain';player.style.backgroundPosition='center';
  function blocked(x,y){
   const r=map.getBoundingClientRect(),px=r.left+x*r.width/100,py=r.top+y*r.height/100;
   return buildings.some(b=>{const q=b.getBoundingClientRect();return px>q.left+5&&px<q.right-5&&py>q.top+q.height*.34&&py<q.bottom-13});
@@ -374,14 +416,9 @@ function city(position=null){
    if(st.cursor&&dist<110&&dist>12&&c.animations.lookA&&c.animations.lookB){
     // 元画像の「lookA」「lookB」は顔の向きが少しずつ異なる8コマ。
     // 走行コマではなく、この静止コマを選んで顔を向ける。
-    const angle=Math.atan2(my,mx);
-    if(mx>=0){
-     a=c.animations.lookA;
-     frame=Math.max(0,Math.min(a.count-1,Math.round((angle+Math.PI/2)/Math.PI*(a.count-1))));
-    }else{
-     a=c.animations.lookB;
-     frame=Math.max(0,Math.min(a.count-1,Math.round(((angle<0?angle+Math.PI*2:angle)-Math.PI/2)/Math.PI*(a.count-1))));
-    }
+    const index=(Math.round((Math.atan2(my,mx)+Math.PI/2)/(Math.PI/8))+16)%16;
+    a=index<8?c.animations.lookA:c.animations.lookB;
+    frame=index%8;
    }else{
     a=c.animations.idle;
     frame=Math.floor(timestamp/1000*a.fps)%a.count;
@@ -408,7 +445,7 @@ function city(position=null){
  pad.addEventListener('contextmenu',e=>e.preventDefault());
  cityState.raf=requestAnimationFrame(update);
 }
-function office(){view(`<section class="office-screen"><h2 class="office-heading">事務所</h2><div class="panel">${portrait()}<p>現在のアイドル：${character().name}</p><div class="actions"><button id="switch">キャラを変更</button><button class="alt" id="city">街へ戻る</button><button class="alt" id="title">タイトルに戻る</button></div></div></section>`);animatePortrait();$('#switch').onclick=choose;$('#city').onclick=city;$('#title').onclick=title}
+function office(){view(`<section class="office-screen"><h2 class="office-heading">事務所</h2><div class="panel">${portrait()}<p>現在のアイドル：${character().name}</p><div class="actions"><button id="switch">キャラを変更</button><button class="alt" id="city">街へ戻る</button><button class="alt" id="title">タイトルに戻る</button></div></div></section>`);animatePortrait();$('#switch').onclick=()=>{idolFilter='ALL';choose()};$('#city').onclick=city;$('#title').onclick=title}
 // A single perspective drawing: all furniture shares the same floor, wall and vanishing point.
 function drawProducerRoom(canvas){
  const c=canvas.getContext('2d'),W=1000,H=640;
