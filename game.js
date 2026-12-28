@@ -390,22 +390,113 @@ function city(position=null){
  cityState.raf=requestAnimationFrame(update);
 }
 function office(){view(`<section class="office-screen"><h2 class="office-heading">事務所</h2><div class="panel">${portrait()}<p>現在のアイドル：${character().name}</p><div class="actions"><button id="switch">キャラを変更</button><button class="alt" id="city">街へ戻る</button><button class="alt" id="title">タイトルに戻る</button></div></div></section>`);animatePortrait();$('#switch').onclick=choose;$('#city').onclick=city;$('#title').onclick=title}
+// A single perspective drawing: all furniture shares the same floor, wall and vanishing point.
+function drawProducerRoom(canvas){
+ const c=canvas.getContext('2d'),W=1000,H=640;
+ const ratio=Math.min(2,window.devicePixelRatio||1);canvas.width=W*ratio;canvas.height=H*ratio;c.scale(ratio,ratio);
+ const P=(x,y,z)=>{const k=1000/(6+z);return [500+x*k,160+(3.15-y)*k]};
+ function poly(points,fill,stroke=null,width=1){c.beginPath();points.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}}
+ function line(points,color,width=1){c.beginPath();points.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+ function face(x0,x1,y0,y1,z,fill,stroke){poly([P(x0,y0,z),P(x1,y0,z),P(x1,y1,z),P(x0,y1,z)],fill,stroke)}
+ function flat(x0,x1,z0,z1,y,fill,stroke){poly([P(x0,y,z0),P(x1,y,z0),P(x1,y,z1),P(x0,y,z1)],fill,stroke)}
+ function box(x0,x1,z0,z1,y0,y1,front,top,side,edge='#594d43'){
+  // Front and the one side visible from the eye position.
+  if(x1<=0)poly([P(x1,y0,z0),P(x1,y0,z1),P(x1,y1,z1),P(x1,y1,z0)],side,edge,.8);
+  if(x0>=0)poly([P(x0,y0,z0),P(x0,y0,z1),P(x0,y1,z1),P(x0,y1,z0)],side,edge,.8);
+  face(x0,x1,y0,y1,z0,front,edge);flat(x0,x1,z0,z1,y1,top,edge);
+ }
+ function shade(x0,x1,z0,z1){flat(x0-.12,x1+.16,z0-.16,z1+.12,.012,'rgba(69,43,25,.18)')}
+ function target(id,x0,x1,y0,y1,z,extra=0){
+  const a=P(x0,y1,z),b=P(x1,y0,z),el=$('#'+id);
+  if(!el)return;el.style.left=((a[0]-extra)/W*100)+'%';el.style.top=((a[1]-extra)/H*100)+'%';el.style.width=((b[0]-a[0]+2*extra)/W*100)+'%';el.style.height=((b[1]-a[1]+2*extra)/H*100)+'%';
+ }
+ c.fillStyle='#e2d6c7';c.fillRect(0,0,W,H);
+ const wall=c.createLinearGradient(0,0,0,400);wall.addColorStop(0,'#efeadf');wall.addColorStop(1,'#dcd1bf');
+ face(-5,5,0,4.35,8,wall);
+ poly([P(-5,0,0),P(-5,0,8),P(-5,4.35,8),P(-5,4.35,0)],'#c7b8a4');
+ poly([P(5,0,0),P(5,0,8),P(5,4.35,8),P(5,4.35,0)],'#bfae99');
+ poly([P(-5,4.35,0),P(5,4.35,0),P(5,4.35,8),P(-5,4.35,8)],'#f6f1e8');
+ const floor=c.createLinearGradient(0,370,0,640);floor.addColorStop(0,'#b89471');floor.addColorStop(1,'#d0ae88');
+ flat(-5,5,0,8,0,floor);
+ // Wood planks run front-to-back, with staggered joints.
+ for(let x=-5;x<=5;x+=.62){line([P(x,.001,0),P(x,.001,8)],'#987757',1.15);for(let z=((Math.round((x+5)/.62)%3)*.86)+.4;z<8;z+=2.5)line([P(x,.002,z),P(Math.min(5,x+.62),.002,z)],'#977554',.85)}
+ face(-5,5,0,.13,7.995,'#91785f');poly([P(-5,0,0),P(-5,0,8),P(-5,.13,8),P(-5,.13,0)],'#8e7359');poly([P(5,0,0),P(5,0,8),P(5,.13,8),P(5,.13,0)],'#806951');
+ // Window with timber trim, daylight and curtains.
+ face(-4.28,-2.05,1.62,3.4,7.97,'#a39886');face(-4.18,-2.15,1.73,3.29,7.95,'#d9e9ee','#fbf7ed');
+ face(-4.13,-2.20,1.78,3.24,7.94,'#a8ccdb');
+ face(-4.13,-2.20,1.78,2.13,7.93,'#9eae8d');
+ face(-3.19,-3.12,1.73,3.29,7.92,'#fffaf0');face(-4.18,-2.15,2.45,2.52,7.92,'#fffaf0');
+ box(-4.35,-1.98,7.74,7.98,1.58,1.69,'#ded3bd','#fff8e9','#ab9a83');
+ line([P(-4.52,3.5,7.78),P(-1.82,3.5,7.78)],'#826e5a',4);
+ for(let i=0;i<6;i++){let x=-4.48+i*.093;face(x,x+.1,1.48,3.45,7.74,i%2?'#d4bba0':'#e7d5bd')}
+ for(let i=0;i<6;i++){let x=-2.34+i*.093;face(x,x+.1,1.48,3.45,7.74,i%2?'#d4bba0':'#e7d5bd')}
+ // Interior door (normal hinged timber door with handle).
+ face(3.03,4.47,0,2.55,7.96,'#6f5a49');face(3.13,4.37,.025,2.44,7.94,'#bd9875','#84684f');
+ face(3.23,4.27,.20,2.24,7.93,'#c4a17e','#a37a58');
+ face(3.31,4.19,1.4,2.15,7.92,'#d1b191','#a37a58');
+ face(3.31,4.19,.30,1.29,7.92,'#c4a17e','#a37a58');
+ const knob=P(3.32,1.08,7.89);c.fillStyle='#947746';c.beginPath();c.arc(...knob,5,0,Math.PI*2);c.fill();
+ target('city',3.03,4.47,0,2.55,7.92,4);
+ // Framed graphic above the desk.
+ face(-.58,1.45,2.48,3.37,7.97,'#8b725c');face(-.51,1.38,2.55,3.3,7.95,'#e7d8bd');
+ face(-.40,1.27,2.65,3.20,7.94,'#596d85');const poster=P(.435,2.92,7.92);c.fillStyle='#f5e7bd';c.textAlign='center';c.font='bold 13px system-ui';c.fillText('M@STER BEAT',...poster);
+ // Rug and soft floor shadows.
+ flat(-1.8,2.8,1.1,5.7,.018,'#8c7762');flat(-1.72,2.72,1.19,5.61,.02,'#e0c7a7');flat(-1.52,2.52,1.4,5.4,.022,'#d7b99a');flat(-1.42,2.42,1.5,5.3,.024,'#e2ccb1');
+ shade(-4,-2.05,3.05,7.55);shade(-.7,2.25,6.05,7.8);
+ // Bed flush to the left back wall; timber legs, frame, mattress, linen and pillows.
+ box(-4.12,-2.05,7.27,7.55,.08,1.18,'#ac815c','#d1ad85','#795b43');
+ for(const x of [-4.03,-2.23])for(const z of [3.12,7.0])box(x,x+.13,z,z+.15,0,.31,'#927251','#b89773','#77583d');
+ box(-4.1,-2.06,3.06,7.28,.29,.51,'#ae815b','#c7a079','#79583b');
+ box(-4.04,-2.12,3.11,7.23,.51,.75,'#e8e2d9','#fff9ed','#c8c0b3','#bcb4a6');
+ box(-3.84,-2.32,6.35,7.08,.75,.90,'#e2ddd3','#fdf9f1','#d0c6b9','#ccc4b5');
+ box(-4.02,-2.14,3.15,6.35,.67,.81,'#668f9b','#8cb1be','#587e8b','#688b94');
+ flat(-4.00,-2.16,5.98,6.35,.827,'#cee0df');for(let z=3.55;z<5.95;z+=.62)line([P(-3.98,.826,z),P(-2.18,.826,z)],'#729ba9',1);
+ // Back-wall work desk, drawers and PC. Screen and keyboard are on the same desktop.
+ for(const x of [-.68,2.06])box(x,x+.12,6.25,6.4,0,.91,'#9f764f','#c39b71','#795a3d');
+ box(1.39,2.16,6.32,7.62,.06,.85,'#ba9169','#cda77e','#8f694b');
+ for(let h=.25;h<.8;h+=.24){face(1.43,2.12,h-.15,h+.05,6.315,'#cca37b','#967453');line([P(1.68,h-.055,6.30),P(1.88,h-.055,6.30)],'#6a5745',3)}
+ box(-.78,2.25,6.12,7.68,.83,.98,'#b48b62','#ddbd96','#8b694c');
+ // Monitor with a simple desktop display, not a decorative emblem.
+ box(.58,1.18,6.79,7.19,.98,1.04,'#4b5155','#666e72','#30383c');
+ box(.78,.98,6.96,7.13,1.04,1.31,'#52585d','#70767b','#30383c');
+ box(.06,1.69,6.91,7.11,1.26,2.22,'#34393e','#61686b','#252b2f');
+ face(.14,1.61,1.35,2.13,6.90,'#143b55');face(.19,1.56,1.40,1.98,6.89,'#547b91');
+ for(let i=0;i<4;i++)face(.29,.97+(i%2)*.32,1.48+i*.10,1.51+i*.10,6.88,'#a5ccd9');
+ box(.19,1.46,6.27,6.59,.98,1.025,'#45494a','#6b7173','#30363a');for(let x=.25;x<1.4;x+=.12)line([P(x,1.028,6.30),P(x,1.028,6.55)],'#3b4143',1);
+ box(1.67,1.91,6.30,6.56,.98,1.04,'#4d5152','#7a8082','#383d3e');
+ target('home-ranking',.02,1.73,1.20,2.26,6.88,6);
+ // Chair facing the desk; seat and rear backrest on actual legs.
+ shade(.06,1.34,4.55,5.70);
+ for(const x of [.15,1.15])for(const z of [4.68,5.58])box(x,x+.09,z,z+.09,0,.5,'#82694f','#b49873','#64513e');
+ box(.06,1.35,4.58,5.72,.47,.62,'#647d83','#90a8a7','#50676e');
+ box(.10,1.31,4.58,4.74,.62,1.18,'#799397','#a2b8b6','#587378');
+ // Independent bedside cabinet and the notebook used for the name change.
+ shade(-1.77,-.70,3.1,4.17);
+ box(-1.77,-.70,3.13,4.17,.05,.73,'#ae855e','#d5b08b','#846447');
+ face(-1.69,-.78,.20,.52,3.12,'#c59b72','#967451');line([P(-1.35,.37,3.11),P(-1.12,.37,3.11)],'#66513b',3);
+ box(-1.6,-.89,3.35,3.96,.73,.80,'#c0b39e','#6b5778','#4a4057');
+ flat(-1.5,-.99,3.46,3.84,.804,'#f0e4ce');line([P(-1.47,.808,3.66),P(-1.01,.808,3.66)],'#aa9687',1);
+ target('rename',-1.68,-.83,.67,.865,3.35,8);
+ // Shredder on the floor to the right, separated from the door and desktop.
+ shade(3.13,4.02,2.94,3.94);
+ box(3.13,4.02,2.98,3.90,0,.72,'#6a7074','#a3a8a9','#4b5054','#4d5356');
+ box(3.10,4.05,2.95,3.93,.70,.79,'#656c70','#b8bec0','#4b5054');
+ flat(3.23,3.92,3.30,3.44,.795,'#30363b');
+ face(3.40,3.72,.78,1.12,3.37,'#f8f4e7','#d6d1c7');
+ face(3.22,3.94,.14,.56,2.97,'#777f83','#51575b');
+ target('memory-reset',3.08,4.06,0,1.12,2.95,5);
+}
 function home(){
- view(`<section class="home-room studio-room" aria-label="プロデューサーの自室">
-  <div class="studio-wall" aria-hidden="true"></div><div class="studio-floor" aria-hidden="true"></div><div class="studio-side-wall" aria-hidden="true"></div>
+ view(`<section class="home-room natural-room" aria-label="プロデューサーの自室">
   <div class="room-title">MY ROOM <small id="room-owner"></small></div>
-  <div class="studio-scene">
-   <div class="studio-window" aria-hidden="true"><i></i></div>
-   <div class="studio-poster" aria-hidden="true"><i></i><b>M@STER BEAT</b></div>
-   <div class="studio-rug" aria-hidden="true"></div>
-   <div class="studio-bed" aria-hidden="true"><i class="bed-head"></i><i class="bed-base"></i><i class="bed-mattress"></i><i class="bed-pillow"></i><i class="bed-quilt"></i></div>
-   <div class="studio-desk" aria-hidden="true"><i class="desk-top"></i><i class="desk-left"></i><i class="desk-right"></i><i class="desk-drawer"></i></div>
-   <div class="studio-chair" aria-hidden="true"><i></i><b></b><em></em></div><div class="studio-nightstand" aria-hidden="true"><i></i><b></b></div>
-   <button class="room-item room-computer" id="home-ranking" aria-label="パソコン：楽曲別ランキング"><i class="pc-monitor"><i></i></i><i class="pc-stand"></i><i class="pc-keyboard"></i><span>楽曲別ランキング</span></button>
-   <button class="room-item room-notebook" id="rename" aria-label="手帳：名前を変更"><i class="notebook-cover"><i></i></i><span>名前を変更</span></button>
-   <button class="room-item room-door" id="city" aria-label="部屋のドア：街へ戻る"><i class="door-frame"></i><i class="door-panel"></i><i class="door-knob"></i><span>街へ戻る</span></button>
-   <button class="room-item room-reset" id="memory-reset" aria-label="シュレッダー：記憶を消去する"><i class="shredder-body"></i><i class="shredder-slot"></i><i class="shredder-paper"></i><span>記憶を消去する</span></button>
+  <div class="natural-room-scene">
+   <canvas id="producer-room-art" width="1000" height="640" aria-hidden="true"></canvas>
+   <button class="room-hotspot" id="home-ranking" aria-label="パソコン：楽曲別ランキング"><span>楽曲別ランキング</span></button>
+   <button class="room-hotspot" id="rename" aria-label="手帳：名前を変更"><span>名前を変更</span></button>
+   <button class="room-hotspot" id="city" aria-label="部屋のドア：街へ戻る"><span>街へ戻る</span></button>
+   <button class="room-hotspot" id="memory-reset" aria-label="シュレッダー：記憶を消去する"><span>記憶を消去する</span></button>
   </div><div class="room-hint">WASD / J・K 選択　L 決定　I 戻る</div></section>`);
+ drawProducerRoom($('#producer-room-art'));
  $('#room-owner').textContent=save.name+'P の自宅';
  const ids=['home-ranking','rename','memory-reset','city'];
  const actions=[homeRanking,()=>nameScreen(true),memoryResetScreen,city];
@@ -648,34 +739,57 @@ const getSongs=()=>songStore('readonly',st=>st.getAll());
 const getSong=id=>songStore('readonly',st=>st.get(id));
 const putSong=song=>songStore('readwrite',st=>st.put(song));
 const deleteSong=id=>songStore('readwrite',st=>st.delete(id));
-function stopPreview(){if(previewAudio){disposeMedia(previewAudio);previewAudio.pause();previewAudio.src='';previewAudio=null}if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}}
+let previewState=null;
+function stopPreview(){previewState=null;if(previewAudio){disposeMedia(previewAudio);previewAudio.onloadedmetadata=null;previewAudio.onended=null;previewAudio.pause();previewAudio.removeAttribute('src');previewAudio.load();previewAudio=null}if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}}
 function stopSongAudio(){if(songAudio){disposeMedia(songAudio);songAudio.pause();songAudio.src='';songAudio=null}if(songURL){URL.revokeObjectURL(songURL);songURL=null}}
 function stopEditorAudio(){editorState?.cleanup?.();if(editorAudio){disposeMedia(editorAudio);editorAudio.pause();editorAudio.src='';editorAudio=null}if(editorURL){URL.revokeObjectURL(editorURL);editorURL=null}editorState=null}
 function coverUrl(song){if(song.coverBlob)return URL.createObjectURL(song.coverBlob);return null}
-function songTile(song){const el=document.createElement('button');el.type='button';el.className='song-tile';el.dataset.songId=song.id;el.classList.add(song.kind==='user'?'song-user':'song-official');const cover=document.createElement('div');cover.className='song-cover';if(song.coverBlob||song.coverUrl){const u=song.coverBlob?coverUrl(song):song.coverUrl;cover.style.backgroundImage=`url("${u}")`;if(song.coverBlob)el._coverURL=u}else{cover.textContent=song.coverTheme?song.title:song.kind==='tutorial'?'MB':'♫';cover.classList.add('song-cover-default');if(song.coverTheme){cover.classList.add('official-text-cover');cover.style.backgroundImage='linear-gradient(135deg,'+song.coverTheme+')'}}const title=document.createElement('strong');title.textContent=song.title;const meta=document.createElement('small');meta.textContent=[song.artist||(song.kind==='user'?'ユーザー制作':''),'BPM '+song.bpm].filter(Boolean).join(' · ');const flag=document.createElement('span');flag.className='song-origin';flag.textContent=song.kind==='user'?'PLAYER ORIGINAL':'OFFICIAL';el.append(cover,flag,title,meta);return el}
+function songTile(song){const el=document.createElement('button');el.type='button';el.className='song-tile';el.dataset.songId=song.id;el.classList.add(song.kind==='user'?'song-user':'song-official');const cover=document.createElement('div');cover.className='song-cover';if(song.coverBlob||song.coverUrl){const u=song.coverBlob?coverUrl(song):song.coverUrl;cover.style.backgroundImage=`url("${u}")`;if(song.coverBlob)el._coverURL=u}else{cover.textContent=song.coverTheme?song.title:song.kind==='tutorial'?'MB':'♫';cover.classList.add('song-cover-default');if(song.coverTheme){cover.classList.add('official-text-cover');cover.style.backgroundImage='linear-gradient(135deg,'+song.coverTheme+')'}}const title=document.createElement('strong');title.textContent=song.title;const artist=document.createElement('small');artist.className='song-artist';artist.textContent=String(song.artist||'').trim()||'不明';const bpm=document.createElement('small');bpm.className='song-bpm';bpm.textContent='BPM '+song.bpm;const flag=document.createElement('span');flag.className='song-origin';flag.textContent=song.kind==='user'?'PLAYER ORIGINAL':'OFFICIAL';el.append(cover,flag,title,artist,bpm);return el}
 let songSelectState=null;
-async function playPreview(song){
- stopPreview();
- if(!song.audioBlob&&!song.audioUrl)return;
- try{
+// Start the same media element during the venue-entry gesture, before loading
+// the saved catalog. Reuse it for subsequent previews (important on mobile Safari).
+function playPreview(song,{prime=false}={}){
+ if(!song?.audioBlob&&!song?.audioUrl){stopPreview();return}
+ const previous=previewState;
+ let el=previewAudio;
+ const same=!!el&&previous?.id===song.id&&previous.blob===song.audioBlob&&previous.url===song.audioUrl;
+ if(!el){el=previewAudio=new Audio();el.preload='auto';el.playsInline=true}
+ if(!same){
+  cancelFade(el);mediaVolume(el,0);el.pause();
+  if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}
   previewURL=song.audioBlob?URL.createObjectURL(song.audioBlob):null;
-  const source=previewURL||song.audioUrl;
-  const audioEl=previewAudio=new Audio(source);
-  const start=Math.max(0,Number(song.preview)||0);
-  prepareMedia(audioEl,source);mediaVolume(audioEl,0);applySongNormalization(audioEl,song);
-  audioEl.preload='auto';
-  function segmentStart(){return Number.isFinite(audioEl.duration)?Math.min(start,Math.max(0,audioEl.duration-.1)):start}
-  function rewind(){if(previewAudio!==audioEl)return;audioEl.currentTime=segmentStart();if(audioEl.paused)audioEl.play().catch(()=>{});}
-  audioEl.addEventListener('loadedmetadata',()=>{if(previewAudio===audioEl)audioEl.currentTime=segmentStart()},{once:true});
-  // デモは指定開始位置から音源末尾まで再生し、終了時だけ開始位置へ戻る。
-  audioEl.addEventListener('ended',rewind);
-  await playFaded(audioEl,songVolume,900,2.4);
- }catch{notify('試聴には画面を一度タップする必要がある場合があります')}
+  el.src=previewURL||song.audioUrl;
+ }
+ const state=previewState={id:song.id,blob:song.audioBlob,url:song.audioUrl,el,prime,blocked:false};
+ const start=Math.max(0,Number(song.preview)||0);
+ try{audio()}catch{}
+ prepareMedia(el,el.src);cancelFade(el);mediaVolume(el,0);applySongNormalization(el,song);
+ const current=()=>previewState===state&&previewAudio===el;
+ const seek=()=>{if(current())try{el.currentTime=Number.isFinite(el.duration)?Math.min(start,Math.max(0,el.duration-.1)):start}catch{}};
+ el.onloadedmetadata=seek;
+ if(el.readyState>=1)seek();
+ el.onended=()=>{if(!current())return;seek();if(el.paused)el.play().catch(()=>{if(current())state.blocked=true})};
+ function attempt(){
+  if(!current())return;state.blocked=false;
+  try{audio()}catch{}
+  const promise=el.play();
+  Promise.resolve(promise).then(()=>{if(current()&&!state.prime)fadeIn(el,songVolume,900,2.4)}).catch(()=>{if(current())state.blocked=true});
+ }
+ state.attempt=attempt;attempt();
 }
+// If the browser still refuses media, retry the current song on the next normal
+// interaction; do not require changing selection or show a misleading toast.
+for(const event of ['pointerup','click','keydown'])document.addEventListener(event,e=>{
+ if(e.isTrusted&&previewState?.blocked&&!previewState.prime&&screen.querySelector('.song-screen'))previewState.attempt();
+},true);
 async function musicSelect(restore=null){
  const returning=!!restore?.songId;if(!returning)stopPreview();stopEditorAudio();activeSong=null;
  view(`<section class="song-screen"><div class="song-top"><div class="song-heading-row"><h2>MUSIC SELECT</h2><div class="song-top-actions"><button id="song-settings" class="alt">⚙ 設定</button><button id="back-city" class="alt">街へ戻る</button></div></div><div class="song-help"><p>PC：WASD/J・K 移動　L 決定　I 戻る</p><p>スマホ：左右スライドで楽曲移動・タップで選択</p></div></div><div class="song-rail" id="song-rail" tabindex="0" aria-label="楽曲一覧"></div><div class="difficulty-pick song-difficulties" id="song-difficulties" hidden><button id="diff-hard" type="button">HARD</button><button id="diff-master" type="button">MASTER</button></div><div class="song-info"><div class="song-selection"><div id="song-detail">ランク — / スコア —</div><p id="difficulty-hint" hidden></p></div><div class="actions"><button id="song-editor" class="alt">＋ 楽曲を追加する</button><button id="song-edit" class="alt" hidden>譜面を編集</button></div></div></section>`);
  const page=screen.querySelector('.song-screen');
+ if(!previewAudio){
+  const initial=officialCatalog().find(song=>song.id===restore?.songId)||officialCatalog()[0];
+  if(initial)playPreview(initial,{prime:true});
+ }
  $('#back-city').onclick=()=>{songSelectState=null;stopPreview();city()};
  await loadOfficialEdits();let songs=officialCatalog();
  try{songs.push(...(await getSongs()).filter(x=>x.id!=='__tutorial_audio__'&&x.kind==='user'&&!officialBase(x.id)))}catch{notify('保存した楽曲を読み込めませんでした')}
@@ -733,7 +847,7 @@ async function musicSelect(restore=null){
  rail.addEventListener('touchend',()=>{touchX=null},{passive:true});
  rail.addEventListener('touchcancel',()=>{touchX=null;slide=false},{passive:true});
  const idx=returning?songs.findIndex(x=>x.id===restore.songId):-1;
- highlight(Math.max(0,idx),idx>=0&&!!previewAudio);
+ highlight(Math.max(0,idx),idx>=0&&!!previewAudio&&!previewState?.prime&&previewState?.id===songs[idx]?.id);
  if(idx>=0&&restore.difficultyOpen)openDifficulty();
 }
 function volumeRow(key,label){return `<div class="setting-row"><label for="${key}-slider">${label}</label><input id="${key}-slider" type="range" min="0" max="100" step="1" value="${volumes[key]}"><output id="${key}-value">${volumes[key]}%</output></div>`}
@@ -803,7 +917,7 @@ function chartLinks(notes){
  return {groups,blue};
 }
 function makeNotes(){const chart=activeSong?.notes||CHART;return chart.flatMap((ev,id)=>ev.l.map(l=>({id,l,t:ev.t,type:ev.type||'tap',duration:ev.duration||0,hit:false,miss:false,held:false,done:false})))}
-function stopGame(){if(game?.startTimer)clearTimeout(game.startTimer);if(game?.transitionTimer)clearTimeout(game.transitionTimer);if(game?.introEl)game.introEl.remove();if(game?.countdownTimer)clearInterval(game.countdownTimer);if(game?.resultTimer)clearTimeout(game.resultTimer);stopSongAudio();if(game){game.running=false;game=null}cancelAnimationFrame(raf);raf=0}
+function stopGame(){if(liveEntry){const entry=liveEntry;liveEntry=null;disposeLiveEntry(entry)}if(game?.entryController)game.entryController.abort();screen.inert=false;if(game?.startTimer)clearTimeout(game.startTimer);if(game?.transitionTimer)clearTimeout(game.transitionTimer);if(game?.introEl)game.introEl.remove();if(game?.countdownTimer)clearInterval(game.countdownTimer);if(game?.resultTimer)clearTimeout(game.resultTimer);stopSongAudio();if(game){game.running=false;game=null}cancelAnimationFrame(raf);raf=0}
 function audio(){if(!ctxAudio)ctxAudio=new(window.AudioContext||window.webkitAudioContext)();if(ctxAudio.state==='suspended')ctxAudio.resume();return ctxAudio}
 function tone(freq,when,dur=.1,volume=.06,type='sine'){if(!ctxAudio||ctxAudio.state!=='running'||volume<=0)return;const osc=ctxAudio.createOscillator(),gain=ctxAudio.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,when);gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.008);gain.gain.exponentialRampToValueAtTime(.0001,when+dur);osc.connect(gain);gain.connect(ctxAudio.destination);osc.start(when);osc.stop(when+dur+.015)}
 function fieldSound(){try{const ac=audio();if(!volumes.fieldSe)return;tone(560,ac.currentTime,.055,.035*volumes.fieldSe/100,'sine')}catch{}}
@@ -829,40 +943,166 @@ for(const event of ['selectstart','contextmenu','dragstart'])document.addEventLi
 document.addEventListener('selectionchange',clearLiveSelection);
 document.addEventListener('pointerdown',clearLiveSelection,true);
 document.addEventListener('touchstart',clearLiveSelection,{capture:true,passive:true});
-function startGame(song=activeSong||tutorialSong){window.getSelection?.()?.removeAllRanges();activeSong=song;stopPreview();audio();view(`<section class="game-shell"><div class="hud"><span class="hud-stat"><small>SCORE</small><strong id="hud-score">0</strong></span><button class="alt" id="pause-btn" aria-label="ポーズ">⏸️</button></div><div class="board"><div id="pause-overlay" class="pause-overlay" hidden><div class="pause-heading" id="pause-heading">PAUSE</div><p id="pause-subtitle" hidden></p><button class="alt" id="quit">ライブを終了</button></div><canvas id="game-canvas" width="600" height="600" aria-label="4レーンのリズムゲーム"></canvas></div><div class="touch-controls">${LANE_NAMES.map((n,i)=>`<button data-lane="${i}">${n}</button>`).join('')}</div></section>`);const canvas=$('#game-canvas'),ctx=canvas.getContext('2d');canvas.addEventListener('pointerdown',e=>{if(!game)return;e.preventDefault();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*600/r.width-300,y=(e.clientY-r.top)*600/r.height-300;const angle=Math.atan2(y,x);const lane=(x<0?(y<0?0:1):(y<0?3:2));const distance=Math.hypot(x,y);if(distance<62||distance>260)return;canvas.setPointerCapture(e.pointerId);if(!game.pointerLanes)game.pointerLanes=new Map();game.pointerLanes.set(e.pointerId,lane);press(lane)});const endPointer=e=>{const lane=game?.pointerLanes?.get(e.pointerId);if(lane!==undefined){release(lane);game.pointerLanes.delete(e.pointerId)}};canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('lostpointercapture',endPointer);const img=new Image();img.src=character().sprite;game={running:false,preparing:true,ctx,img,notes:makeNotes(),song,pressed:new Set(),held:new Map(),score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,feedback:'READY?',feedbackAt:0,laneFeedback:Array(4).fill(null),failAt:-Infinity,failDuration:character().animations.fail.count/character().animations.fail.fps,specialAt:-100,specialName:null,lastBeat:-1,start:ctxAudio.currentTime+.3,scheduledUntil:0,ending:false,clearRate:CLEAR_RATE};$('#quit').onclick=()=>{musicSelect()};$('#pause-btn').onclick=()=>togglePause();document.querySelectorAll('[data-lane]').forEach(b=>{const l=Number(b.dataset.lane);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(l)});b.addEventListener('pointerup',e=>{e.preventDefault();release(l)});b.addEventListener('pointercancel',()=>release(l));b.addEventListener('lostpointercapture',()=>release(l))});const g=game;g.tempoMap=tempoMap(song);const links=chartLinks(g.notes);g.links=links.groups.map(group=>({...group,beat:beatAtTime(g.tempoMap,group.time)}));for(const n of links.blue)n.linked=true;for(const n of g.notes){n.beat=beatAtTime(g.tempoMap,n.t);n.endBeat=beatAtTime(g.tempoMap,n.t+n.duration)}g.maxScore=g.notes.reduce((sum,n)=>sum+1000+(n.type==='hold'?500:0),0);
- g.visualStart=performance.now();
- $('#pause-btn').disabled=true;
- // The audio element is activated silently inside the difficulty-selection gesture.
- // On mobile this avoids requiring another tap when the two-second wait is over.
- let priming=Promise.resolve();
- if(song.audioBlob||song.audioUrl){
-  songURL=song.audioBlob?URL.createObjectURL(song.audioBlob):null;
-  const el=songAudio=new Audio();el.preload='auto';el.src=songURL||song.audioUrl;prepareMedia(el,el.src);
-  mediaVolume(el,0);applySongNormalization(el,song);
-  el.addEventListener('loadedmetadata',()=>{if(game!==g)return;el.currentTime=Math.max(0,Number(song.chartStart)||0);if(song.chartEnd==null&&!song.duration&&Number.isFinite(el.duration))song.duration=Math.max(1,el.duration-(Number(song.chartStart)||0))},{once:true});
-  // Muted and chart clock frozen until the live actually begins.
-  priming=el.play().then(()=>{if(game===g&&g.preparing){el.pause();el.currentTime=Math.max(0,Number(song.chartStart)||0)}}).catch(()=>{});
+// The transition owns its preloaded media until the game is mounted behind the doors.
+let liveEntry=null;
+const LIVE_WAIT_MS=2000;
+function abortLiveError(){return new DOMException('Live entry cancelled','AbortError')}
+function liveTask(promise,signal,timeout=45000){
+ return new Promise((resolve,reject)=>{
+  if(signal.aborted){reject(abortLiveError());return}
+  const finish=(fn,v)=>{clearTimeout(timer);signal.removeEventListener('abort',abort);fn(v)};
+  const abort=()=>finish(reject,abortLiveError());
+  const timer=setTimeout(()=>finish(reject,Error('読み込みがタイムアウトしました')),timeout);
+  signal.addEventListener('abort',abort,{once:true});
+  Promise.resolve(promise).then(v=>finish(resolve,v),e=>finish(reject,e));
+ });
+}
+function disposeLiveEntry(entry){
+ if(!entry)return;
+ entry.controller.abort();entry.intro.remove();
+ if(entry.el){cancelFade(entry.el);mediaVolume(entry.el,0);entry.el.pause();disposeMedia(entry.el);entry.el.removeAttribute('src');entry.el.load();entry.el=null}
+ if(entry.url){URL.revokeObjectURL(entry.url);entry.url=null}
+}
+function makeLiveDoors(){
+ const intro=document.createElement('div');intro.className='live-transition live-doors';intro.setAttribute('aria-hidden','true');
+ intro.innerHTML=['top','right','bottom','left'].map(side=>'<div class="live-door door-'+side+'"><div class="door-metal"></div><div class="door-trim"></div></div>').join('')+'<div class="live-door-lock"><i></i><i></i></div>';
+ document.body.append(intro);return intro;
+}
+function liveFrame(signal){
+ return new Promise((resolve,reject)=>{
+  if(signal.aborted){reject(abortLiveError());return}
+  let id=0;const abort=()=>{cancelAnimationFrame(id);reject(abortLiveError())};
+  signal.addEventListener('abort',abort,{once:true});
+  id=requestAnimationFrame(t=>{signal.removeEventListener('abort',abort);resolve(t)});
+ });
+}
+async function livePaint(signal){await liveFrame(signal);await liveFrame(signal)}
+// A stalled main thread or hidden tab cannot consume the entire visible two seconds.
+async function waitLiveVisible(ms,signal){
+ let elapsed=0,previous=await liveFrame(signal);
+ while(elapsed<ms){
+  const t=await liveFrame(signal);
+  if(!document.hidden)elapsed+=Math.max(0,Math.min(100,t-previous));
+  previous=t;
  }
- const intro=document.createElement('div');intro.className='live-transition';intro.setAttribute('aria-hidden','true');intro.innerHTML='<i></i><i></i><i></i><i></i><div class="transition-grid"></div><div class="transition-scan"></div>';document.body.append(intro);g.introEl=intro;
+}
+async function moveLiveDoors(entry,closing){
+ const intro=entry.intro,signal=entry.controller.signal;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const duration=reduce?180:closing?440:480;
+ const doors=[...intro.querySelectorAll('.live-door')];
+ const offsets=['translateY(-105%)','translateX(105%)','translateY(105%)','translateX(-105%)'];
+ // Wait for real, rendered frames before starting; no timer is started before paint.
+ await livePaint(signal);
+ intro.classList.toggle('doors-closed',closing);
+ const animations=doors.map((door,i)=>{
+  const from=closing?offsets[i]:'translate(0,0)',to=closing?'translate(0,0)':offsets[i];
+  if(typeof door.animate==='function'){
+   door.style.transform=to;
+   return door.animate([{transform:from},{transform:to}],{duration,easing:'cubic-bezier(.38,.02,.19,1)',fill:'both'});
+  }
+  door.style.transition='none';door.style.transform=from;void door.offsetWidth;
+  door.style.transition='transform '+duration+'ms cubic-bezier(.38,.02,.19,1)';door.style.transform=to;return null;
+ });
+ if(animations.every(Boolean)){
+  const cancel=()=>animations.forEach(a=>a.cancel());signal.addEventListener('abort',cancel,{once:true});
+  try{await Promise.all(animations.map(a=>a.finished))}finally{signal.removeEventListener('abort',cancel);animations.forEach(a=>a.cancel())}
+ }else await waitLiveVisible(duration,signal);
+ if(signal.aborted)throw abortLiveError();
+ await livePaint(signal);
+}
+function waitLiveMedia(el,signal){
+ return new Promise((resolve,reject)=>{
+  const events=['loadeddata','canplay','canplaythrough','seeked','progress','error','abort'];
+  const clean=()=>{clearTimeout(timer);events.forEach(e=>el.removeEventListener(e,check));signal.removeEventListener('abort',abort)};
+  const done=(fn,v)=>{clean();fn(v)};
+  const abort=()=>done(reject,abortLiveError());
+  const check=()=>{if(signal.aborted)abort();else if(el.error)done(reject,Error('音源を読み込めませんでした'));else if(!el.seeking&&el.readyState>=3)done(resolve)};
+  const timer=setTimeout(()=>done(reject,Error('音源の読み込みがタイムアウトしました')),45000);
+  events.forEach(e=>el.addEventListener(e,check));signal.addEventListener('abort',abort,{once:true});check();
+ });
+}
+function prepareLiveMedia(song,entry){
+ if(!song.audioBlob&&!song.audioUrl)return Promise.resolve();
+ const signal=entry.controller.signal;
+ entry.url=song.audioBlob?URL.createObjectURL(song.audioBlob):null;
+ const el=entry.el=new Audio();el.preload='auto';el.playsInline=true;el.src=entry.url||song.audioUrl;
+ prepareMedia(el,el.src);mediaVolume(el,0);applySongNormalization(el,song);
+ // Invoke play directly within the difficulty-selection gesture, then hold at
+ // the exact chart origin while the closed doors conceal the loading screen.
+ let attempt;
+ try{attempt=el.play()}catch(e){attempt=Promise.reject(e)}
+ return liveTask(attempt,signal).then(async()=>{
+  if(signal.aborted)throw abortLiveError();
+  el.pause();mediaVolume(el,0);
+  const origin=Math.max(0,Number(song.chartStart)||0);
+  el.currentTime=origin;
+  if(song.chartEnd==null&&!song.duration&&Number.isFinite(el.duration))song.duration=Math.max(1,el.duration-origin);
+  await waitLiveMedia(el,signal);
+ });
+}
+// Prevent another difficulty click or keyboard shortcut from restarting the entrance.
+window.addEventListener('keydown',e=>{
+ if((liveEntry||game?.preparing)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();e.stopImmediatePropagation()}
+},true);
+function startGame(song=activeSong||tutorialSong){
+ if(liveEntry||game?.preparing)return;
+ window.getSelection?.()?.removeAllRanges();activeSong=song;stopPreview();audio();
+ const entry={intro:makeLiveDoors(),controller:new AbortController(),el:null,url:null};
+ liveEntry=entry;screen.inert=true;
+ // Attach a rejection handler immediately, since the doors may still be moving.
+ entry.ready=prepareLiveMedia(song,entry).then(()=>({ok:true}),error=>({ok:false,error}));
+ (async()=>{
+  try{
+   await moveLiveDoors(entry,true);if(liveEntry!==entry)return;
+   liveEntry=null;
+   mountLiveGame(song,entry);
+  }catch(e){
+   if(liveEntry!==entry&&game?.entryController!==entry.controller)return;
+   if(liveEntry===entry)liveEntry=null;
+   disposeLiveEntry(entry);screen.inert=false;
+   if(e.name!=='AbortError'){notify('ライブの読み込みに失敗しました。');musicSelect({songId:song.id})}
+  }
+ })();
+}
+
+function mountLiveGame(song,entry){view(`<section class="game-shell"><div class="hud"><span class="hud-stat"><small>SCORE</small><strong id="hud-score">0</strong></span><button class="alt" id="pause-btn" aria-label="ポーズ">⏸️</button></div><div class="board"><div id="pause-overlay" class="pause-overlay" hidden><div class="pause-heading" id="pause-heading">PAUSE</div><p id="pause-subtitle" hidden></p><button class="alt" id="quit">ライブを終了</button></div><canvas id="game-canvas" width="600" height="600" aria-label="4レーンのリズムゲーム"></canvas></div><div class="touch-controls">${LANE_NAMES.map((n,i)=>`<button data-lane="${i}">${n}</button>`).join('')}</div></section>`);const canvas=$('#game-canvas'),ctx=canvas.getContext('2d');canvas.addEventListener('pointerdown',e=>{if(!game)return;e.preventDefault();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*600/r.width-300,y=(e.clientY-r.top)*600/r.height-300;const angle=Math.atan2(y,x);const lane=(x<0?(y<0?0:1):(y<0?3:2));const distance=Math.hypot(x,y);if(distance<62||distance>260)return;canvas.setPointerCapture(e.pointerId);if(!game.pointerLanes)game.pointerLanes=new Map();game.pointerLanes.set(e.pointerId,lane);press(lane)});const endPointer=e=>{const lane=game?.pointerLanes?.get(e.pointerId);if(lane!==undefined){release(lane);game.pointerLanes.delete(e.pointerId)}};canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('lostpointercapture',endPointer);const img=new Image();img.src=character().sprite;game={running:false,preparing:true,ctx,img,notes:makeNotes(),song,pressed:new Set(),held:new Map(),score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,feedback:'READY?',feedbackAt:0,laneFeedback:Array(4).fill(null),failAt:-Infinity,failDuration:character().animations.fail.count/character().animations.fail.fps,specialAt:-100,specialName:null,lastBeat:-1,start:ctxAudio.currentTime+.3,scheduledUntil:0,ending:false,clearRate:CLEAR_RATE};$('#quit').onclick=()=>{musicSelect()};$('#pause-btn').onclick=()=>togglePause();document.querySelectorAll('[data-lane]').forEach(b=>{const l=Number(b.dataset.lane);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(l)});b.addEventListener('pointerup',e=>{e.preventDefault();release(l)});b.addEventListener('pointercancel',()=>release(l));b.addEventListener('lostpointercapture',()=>release(l))});const g=game;g.tempoMap=tempoMap(song);const links=chartLinks(g.notes);g.links=links.groups.map(group=>({...group,beat:beatAtTime(g.tempoMap,group.time)}));for(const n of links.blue)n.linked=true;for(const n of g.notes){n.beat=beatAtTime(g.tempoMap,n.t);n.endBeat=beatAtTime(g.tempoMap,n.t+n.duration)}g.maxScore=g.notes.reduce((sum,n)=>sum+1000+(n.type==='hold'?500:0),0);
+ g.entryController=entry.controller;g.introEl=entry.intro;
+ songAudio=entry.el;songURL=entry.url;entry.el=null;entry.url=null;
+ g.visualStart=performance.now();screen.inert=true;
+ $('#pause-btn').disabled=true;
  function idleFrame(timestamp){if(game!==g||!g.preparing)return;g.introTime=(timestamp-g.visualStart)/1000;draw(g,0);raf=requestAnimationFrame(idleFrame)}
  raf=requestAnimationFrame(idleFrame);
  function startClock(){if(game!==g)return;g.start=ctxAudio.currentTime;g.preparing=false;g.running=true;$('#pause-btn').disabled=false;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
- async function begin(){
-  if(game!==g)return;
-  if(songAudio){
-   const el=songAudio;
-   try{
-    // If preloading was slow, wait for it, then reset to the exact chart origin.
-    await priming;if(game!==g)return;
-    el.currentTime=Math.max(0,Number(song.chartStart)||0);
-    await playFaded(el,songVolume);if(game!==g)return;
-   }catch{if(game!==g)return;notify('音源を再生できませんでした。音源ファイルを確認してください');musicSelect();return}
+ (async()=>{
+  try{
+   const ready=await entry.ready;if(game!==g)return;if(!ready.ok)throw ready.error;
+   // Decode the character while the screen is covered. Failure to decode a
+   // sprite does not prevent playing a valid chart.
+   if(typeof img.decode==='function')await liveTask(img.decode(),entry.controller.signal,15000).catch(e=>{if(e.name==='AbortError')throw e});
+   if(game!==g)return;
+   await livePaint(entry.controller.signal);
+   await moveLiveDoors(entry,false);if(game!==g)return;
+   entry.intro.remove();g.introEl=null;screen.inert=false;
+   // Count from a painted, fully uncovered playfield, never from load start.
+   await livePaint(entry.controller.signal);
+   await waitLiveVisible(LIVE_WAIT_MS,entry.controller.signal);
+   if(game!==g)return;
+   if(songAudio){
+    const el=songAudio;
+    // The same already-unlocked element is paused at the chart origin.
+    await liveTask(playFaded(el,songVolume),entry.controller.signal);
+    if(game!==g)return;
+   }
+   startClock();
+  }catch(e){
+   if(game!==g||e.name==='AbortError')return;
+   notify('ライブを開始できませんでした。音源ファイルや通信状況を確認してください');
+   musicSelect({songId:song.id});
   }
-  startClock();
- }
- // Count the silent wait only after the cyber reveal finishes.
- g.transitionTimer=setTimeout(()=>{if(game!==g)return;intro.remove();g.introEl=null;g.startTimer=setTimeout(begin,2000)},540);
+ })();
 }
+
 function togglePause(){
  const g=game;if(!g||g.preparing||g.countingDown||g.ending)return;
  const overlay=$('#pause-overlay'),heading=$('#pause-heading'),subtitle=$('#pause-subtitle'),pauseButton=$('#pause-btn');
