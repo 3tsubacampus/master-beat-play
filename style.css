@@ -493,7 +493,7 @@ body:has(.game-shell) ::selection{background:transparent;color:inherit}
 .idol-list-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);min-height:0;gap:clamp(7px,2vw,20px);align-items:stretch;justify-items:stretch}
 .idol-list-card{min-width:0;min-height:0;display:grid;place-items:center;padding:4px;border-radius:8px;background:linear-gradient(180deg,color-mix(in srgb,var(--idol-glow) 12%,#141424),#121526);border:1px solid color-mix(in srgb,var(--idol-glow) 70%,white);box-shadow:0 5px #070918;transition:filter .15s,background .15s}
 .idol-list-card:hover,.idol-list-card:focus-visible{background:color-mix(in srgb,var(--idol-glow) 28%,#141424);outline:2px solid var(--idol-glow);outline-offset:-3px;filter:brightness(1.15)}
-.idol-list-sprite{display:block;width:min(100%,16dvh,145px);aspect-ratio:192/208;max-height:100%;background-size:800% 1100%;background-repeat:no-repeat;filter:drop-shadow(0 0 9px var(--idol-glow));pointer-events:none}
+.idol-list-sprite{display:block;width:min(100%,16dvh,145px);aspect-ratio:192/208;max-height:100%;background-size:calc(var(--sheet-cols,8)*100%) calc(var(--sheet-rows,11)*100%);background-repeat:no-repeat;filter:drop-shadow(0 0 9px var(--idol-glow));pointer-events:none}
 .idol-list-four .idol-list-sprite{width:min(100%,24dvh,190px)}
 .idol-list-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .idol-page-nav{display:flex;align-items:center;gap:8px;min-width:0}
