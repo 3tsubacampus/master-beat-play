@@ -974,3 +974,34 @@ body:has(.game-shell) ::selection{background:transparent;color:inherit}
  .editor-timeline-wrap{max-width:100%;touch-action:pan-x pan-y}
  .ed-delete-dialog{max-height:calc(100dvh - 24px);overflow:auto}
 }
+
+/* v74: landscape phones, square jacket cells and an edge-to-edge wide live field. */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:600px){
+ .panel.idol-list-panel{padding:10px 10px 8px;gap:5px;align-content:stretch;grid-template-rows:minmax(25px,auto) auto minmax(0,1fr) auto}
+ .panel.idol-list-panel::before{top:3px}
+ .panel.idol-list-panel>h2{position:relative;min-height:25px;line-height:1.25;margin:0;padding:2px 0 3px;align-self:start}
+ .idol-detail-shell .idol-detail-info{display:flex;flex-direction:column;justify-content:flex-start;gap:6px;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ .idol-detail-shell .idol-nameplate{flex:0 0 auto;min-height:max-content;margin:0;padding:2px 0 5px;line-height:1.2}
+ .idol-detail-shell .idol-nameplate h2{line-height:1.25;margin:2px 0 3px;overflow-wrap:anywhere}
+ .idol-detail-shell .idol-facts{flex:0 0 auto;min-height:max-content;grid-template-rows:none;grid-auto-rows:auto;align-content:start;margin:0;gap:3px 10px;line-height:1.2}
+ .idol-detail-shell .idol-fact{min-height:1.3em;align-items:start}
+ .song-screen{grid-template-columns:minmax(0,1fr) minmax(148px,24%);gap:5px 8px}
+ .song-rail{--tile-width:clamp(58px,min(19cqw,calc(100cqh - 76px)),124px);gap:9px;padding:6px 6px 8px;scroll-padding-inline:6px}
+ .song-rail::before,.song-rail::after{display:none;content:none;flex-basis:0}
+ .song-rail .song-tile{flex:0 0 var(--tile-width);width:var(--tile-width);min-width:0;max-width:var(--tile-width);gap:2px;padding:0 0 4px}
+ .song-rail .song-cover,.song-rail .song-cover-default{width:var(--tile-width);height:var(--tile-width);min-width:var(--tile-width);min-height:var(--tile-width);max-width:var(--tile-width);max-height:var(--tile-width);aspect-ratio:1;flex:0 0 var(--tile-width);overflow:hidden;padding:4px;background-size:contain}
+ .song-rail .song-cover-default{font-size:clamp(26px,10dvh,48px)}
+ .song-rail .official-text-cover{font-size:clamp(11px,3.4dvh,17px);line-height:1.15;overflow-wrap:anywhere}
+ .song-tile strong{font-size:12px}.song-tile small{font-size:10px}
+ .song-info .actions{gap:4px}
+ .song-info .song-selection{width:100%;min-width:0;gap:4px}
+ .song-difficulties button{font-size:clamp(10px,1.55vw,13px);padding:4px 1px;overflow-wrap:anywhere}
+ main#screen:has(.game-shell){padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+ .game-shell,.game-shell.ultimate-live{position:relative;width:100%;height:100%;max-width:none;max-height:100%;display:block;min-height:0}
+ .game-shell .board,.game-shell.ultimate-live .board{width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none}
+ .game-shell .hud,.game-shell.ultimate-live .hud{display:contents}
+ .game-shell .hud .hud-stat{position:absolute;left:6px;top:50%;transform:translateY(-50%);z-index:2;pointer-events:none;min-width:0;max-width:22%;padding:3px 7px 4px;text-align:left;background:#120b2677;border-radius:6px;text-shadow:0 1px 4px #000}
+ .game-shell .hud-stat small{font-size:10px}.game-shell .hud-stat strong{font-size:clamp(18px,5dvh,28px)}
+ .game-shell #pause-btn{position:absolute;right:5px;top:50%;transform:translateY(-50%);z-index:10;margin:0;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center}
+ .game-shell .touch-controls{display:none}
+}
