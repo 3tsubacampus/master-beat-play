@@ -729,7 +729,36 @@ function memoryResetScreen(){
 function resultRank(percent){return percent>=100-1e-8?'S':percent>=95?'AA':percent>=90?'A':percent>=80?'B':percent>=70?'C':'D'}
 function scorePercent(result){return Number.isFinite(Number(result.scorePercent))?Math.max(0,Math.min(100,Number(result.scorePercent))):Math.max(0,Math.min(100,(Number(result.successRate)||0)*100))}
 function bestRecord(songId,difficulty){return save.records.filter(r=>r.song===songId&&r.difficulty===difficulty).sort((a,b)=>scorePercent(b)-scorePercent(a)||b.score-a.score)[0]}
-async function homeRanking(){const room=screen.querySelector('.home-room');await loadOfficialEdits();if(room&&!room.isConnected)return;const official=officialCatalog();view(`<section class="panel"><h2>楽曲別ランキング</h2><p class="muted">公式提供楽曲のみ対象。現在はこの端末の自己ベストを表示しています。オンライン公開ランキングは未実装です。</p><div id="ranking-list"></div><div class="actions"><button id="back-home">自宅へ戻る</button></div></section>`);const root=$('#ranking-list');for(const song of official){const box=document.createElement('div');box.className='ranking-song';const h=document.createElement('h3');h.textContent=song.title;box.append(h);for(const difficulty of ['HARD','MASTER']){const best=save.records.filter(r=>r.song===song.id&&r.difficulty===difficulty).sort((a,b)=>b.score-a.score)[0];const line=document.createElement('p');line.textContent=`${difficulty}　${best?best.score.toLocaleString()+' SCORE / '+(best.cleared?'CLEAR':'FAILED'):'記録なし'}`;box.append(line)}root.append(box)}$('#back-home').onclick=home}
+async function homeRanking(){
+ view(`<section class="panel ranking-panel" aria-label="楽曲別ランキング">
+  <div class="ranking-heading"><button type="button" class="alt" id="back-home" aria-label="自宅へ戻る">← 戻る</button><h2>楽曲別ランキング</h2></div>
+  <div class="ranking-scroll" tabindex="0" aria-label="楽曲別スコア一覧">
+   <p class="muted">公式提供楽曲のみ対象。現在はこの端末の自己ベストを表示しています。オンライン公開ランキングは未実装です。</p>
+   <div id="ranking-list" aria-live="polite">読み込み中…</div>
+  </div>
+ </section>`);
+ const root=$('#ranking-list');
+ $('#back-home').onclick=home;
+ // Keep the navigation usable even while the official catalog is loading.
+ try{
+  await loadOfficialEdits();
+  if(!root.isConnected)return;
+  const official=officialCatalog();
+  root.textContent='';
+  for(const song of official){
+   const box=document.createElement('div');box.className='ranking-song';
+   const h=document.createElement('h3');h.textContent=song.title;box.append(h);
+   for(const difficulty of ['HARD','MASTER']){
+    const best=save.records.filter(r=>r.song===song.id&&r.difficulty===difficulty).sort((a,b)=>b.score-a.score)[0];
+    const line=document.createElement('p');line.textContent=`${difficulty}　${best?best.score.toLocaleString()+' SCORE / '+(best.cleared?'CLEAR':'FAILED'):'記録なし'}`;box.append(line);
+   }
+   root.append(box);
+  }
+  if(!official.length)root.textContent='対象楽曲がありません。';
+ }catch{
+  if(root.isConnected)root.textContent='ランキングを読み込めませんでした。自宅へ戻って再度お試しください。';
+ }
+}
 // User songs and large audio/artwork files are stored separately in IndexedDB.
 const DB_NAME='masterbeat_songs_v1';
 let dbPromise=null, previewAudio=null, previewURL=null, activeSong=null, songAudio=null, songURL=null, editorAudio=null, editorURL=null, editorState=null;
