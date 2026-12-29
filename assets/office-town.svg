@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 300" role="img" aria-label="765プロダクション・たるき亭" preserveAspectRatio="xMidYMid meet">
+ <defs>
+  <linearGradient id="pink" x2="1" y2=".9"><stop stop-color="#f4c5b5"/><stop offset="1" stop-color="#c98e82"/></linearGradient>
+  <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#d3e8f2"/><stop offset=".53" stop-color="#8db9d5"/><stop offset="1" stop-color="#c9e2e7"/></linearGradient>
+  <linearGradient id="store" x2="0" y2="1"><stop stop-color="#57636f"/><stop offset="1" stop-color="#24333f"/></linearGradient>
+  <linearGradient id="lantern" x2="1" y2="0"><stop stop-color="#a74543"/><stop offset=".46" stop-color="#e67764"/><stop offset="1" stop-color="#962f34"/></linearGradient>
+  <pattern id="blind" width="10" height="4" patternUnits="userSpaceOnUse"><rect width="10" height="4" fill="#d6dce0"/><path d="M0 3.3H10" stroke="#a9b3ba" stroke-width=".8"/></pattern>
+  <g id="ac"><rect width="26" height="16" rx="1.5" fill="#dce1db" stroke="#6d777a"/><circle cx="10" cy="8" r="6" fill="#a8b4b6" stroke="#71838a"/><path d="M4 8h12M10 2v12M20 2v12M23 2v12" stroke="#e7ece5" stroke-width=".85"/></g>
+  <g id="balcony"><rect width="40" height="43" fill="#8b5753" stroke="#805b59" stroke-width="1.4"/><rect x="12" y="9" width="22" height="29" fill="#334956" stroke="#463c42" stroke-width="1.3"/><path d="M0 43H40" stroke="#e4baac" stroke-width="2"/><use href="#ac" x="1" y="26"/></g>
+  <g id="window"><rect width="153" height="44" fill="#565f62" stroke="#8b7b77" stroke-width="1.6"/><rect x="3" y="3" width="147" height="38" fill="url(#glass)" stroke="#d7dfe0"/><path d="M38 3V41M76 3V41M114 3V41" stroke="#5e7480" stroke-width="2.1"/><path d="M5 6H148" stroke="#eef9fc" stroke-width="1.2" opacity=".8"/><path d="M5 37 38 4H59L22 41ZM80 38 111 4H125L95 41Z" fill="#fff" opacity=".18"/></g>
+ </defs>
+ <!-- Three floors over a recessed restaurant storefront. -->
+ <path d="M30 34 258 34 318 6 318 268 258 291 30 291Z" fill="#b58279" stroke="#665b5e" stroke-width="2.2"/>
+ <path d="M258 34 318 6 318 268 258 291Z" fill="#676c76" stroke="#424a53" stroke-width="2"/>
+ <path d="M267 56 309 37V245L267 266Z" fill="#85808a" stroke="#5c5b67" stroke-width="1"/>
+ <g fill="#465463" stroke="#5c5b65" stroke-width="1"><path d="m271 67 9-4v22l-9 4z"/><path d="m287 60 9-4v22l-9 4z"/><path d="m303 53 6-3v22l-6 3z"/><path d="m271 124 9-4v20l-9 4z"/><path d="m287 117 9-4v20l-9 4z"/><path d="m303 110 6-3v20l-6 3z"/><path d="m271 183 9-4v20l-9 4z"/><path d="m287 176 9-4v20l-9 4z"/><path d="m303 169 6-3v20l-6 3z"/></g>
+ <path d="M30 34 85 9H318L258 34Z" fill="#a67b77" stroke="#72605f" stroke-width="2"/>
+ <path d="M26 36 83 10H318V17L259 44H26Z" fill="#e3b0a2" stroke="#7e6867" stroke-width="1.5"/>
+ <path d="M30 43H258V288H30Z" fill="url(#pink)" stroke="#a36e65" stroke-width="1.9"/>
+ <path d="M31 103H257M31 162H257M31 222H257" stroke="#bc897f" stroke-width="1" opacity=".9"/>
+ <rect x="250" y="44" width="7" height="178" fill="#bb887e"/>
+ <path d="M255 49V212" stroke="#816b70" stroke-width="2"/>
+ <use href="#balcony" x="40" y="51"/><use href="#balcony" x="40" y="110"/><use href="#balcony" x="40" y="169"/>
+ <use href="#window" x="95" y="50"/><use href="#window" x="95" y="109"/>
+ <text x="171.5" y="145" font-family="Arial Black,Arial,sans-serif" font-size="38" font-weight="900" fill="#888575" text-anchor="middle" letter-spacing="4">765</text>
+ <path d="M133 112V150M171 112V150M209 112V150" stroke="#627985" stroke-width="1.1" opacity=".85"/>
+ <rect x="95" y="168" width="153" height="44" fill="#566368" stroke="#967e77" stroke-width="1.6"/>
+ <rect x="98" y="171" width="147" height="38" fill="url(#blind)" stroke="#e2e6e5"/>
+ <path d="M133 171V209M171 171V209M209 171V209" stroke="#657078" stroke-width="2.1"/>
+ <path d="M169 185l4 6 4-6z" fill="#aa6255"/>
+ <!-- たるき亭 blue sign, lights, canopy and red lanterns. -->
+ <rect x="23" y="217" width="240" height="34" rx="1.4" fill="#374e79" stroke="#5f6a83" stroke-width="2.4"/>
+ <rect x="27" y="220" width="232" height="28" fill="#536da1" stroke="#c5d8ee" stroke-width="1.5"/>
+ <rect x="35" y="230" width="40" height="12" fill="#e5ce6d"/>
+ <text x="55" y="239" text-anchor="middle" font-family="sans-serif" font-size="8" font-weight="bold" fill="#6b733c">お食事処</text>
+ <text x="159" y="241" text-anchor="middle" font-family="Hiragino Mincho ProN,Yu Mincho,serif" font-size="23" font-weight="bold" fill="#fff9ef" letter-spacing="3">たるき亭</text>
+ <g fill="#5d626c" stroke="#404853" stroke-width="1.2"><path d="m43 217 5-9 5 9z"/><path d="m83 217 5-9 5 9z"/><path d="m123 217 5-9 5 9z"/><path d="m163 217 5-9 5 9z"/><path d="m203 217 5-9 5 9z"/><path d="m243 217 5-9 5 9z"/></g>
+ <path d="M24 250H260L277 264H12Z" fill="#435785" stroke="#39486d" stroke-width="1.5"/>
+ <path d="M12 264H277L273 268H12Z" fill="#334569"/>
+ <rect x="30" y="268" width="228" height="20" fill="#bdb7ae" stroke="#777b7f" stroke-width="1.2"/>
+ <rect x="39" y="268" width="46" height="20" fill="url(#store)" stroke="#d9ddda"/><path d="M61 268v20" stroke="#c3cbcd" stroke-width="2"/>
+ <rect x="94" y="268" width="40" height="20" fill="#59433a"/><rect x="96" y="268" width="36" height="12" fill="#bc6059"/><path d="M114 268v12" stroke="#f4b2a3" stroke-width="1.4"/>
+ <rect x="146" y="268" width="72" height="18" fill="url(#store)" stroke="#4b5359" stroke-width="1.3"/><path d="M182 268v18" stroke="#9fa8ae" stroke-width="1.8"/><path d="M148 273H216" stroke="#8da6c9" stroke-width="3"/>
+ <rect x="230" y="268" width="19" height="20" fill="#54606a"/>
+ <g fill="url(#lantern)" stroke="#823b3d" stroke-width=".9"><rect x="150" y="263" width="10" height="14" rx="5"/><rect x="172" y="263" width="10" height="14" rx="5"/><rect x="194" y="263" width="10" height="14" rx="5"/><rect x="216" y="263" width="10" height="14" rx="5"/><rect x="238" y="263" width="10" height="14" rx="5"/></g>
+ <path d="M25 288H259L270 294H18Z" fill="#c0c5c1" stroke="#77878b" stroke-width="1.3"/>
+</svg>

@@ -231,13 +231,93 @@ function renderSpriteFrame(el,c,row,col){
  if(cached){paintSprite(el,state,cached,key);return}
  getSpriteFrame(c,row,col).then(cell=>paintSprite(el,state,cell,key)).catch(()=>{});
 }
+
+// Town motion cache: only the current idol, at actual display pixel resolution.
+// Unlike the general 24-cell LRU this retains ALL of the town's running, idle,
+// jump and gaze frames, so switching directions cannot evict running frames.
+let townMotionCache=null;
+function townFrameSize(el){
+ const ratio=Math.min(3,window.devicePixelRatio||1);
+ return [Math.max(1,Math.round(el.clientWidth*ratio)),Math.max(1,Math.round(el.clientHeight*ratio))];
+}
+function townFrameKey(row,col){return row+'|'+col}
+function townMotionPlan(c){
+ const frames=[],seen=new Set();
+ function add(a){if(!a)return;for(let i=0;i<a.count;i++){const col=(a.start||0)+i,key=townFrameKey(a.row,col);if(!seen.has(key)){seen.add(key);frames.push({row:a.row,col,key})}}}
+ // Idle and both running directions must be completely resident before movement.
+ add(c.animations.idle);add(c.animations.right);add(c.animations.left);
+ const runCount=frames.length;
+ add(c.animations.jump);
+ const jumpCount=frames.length;
+ add(c.animations.lookA);add(c.animations.lookB);
+ return {frames,runCount,jumpCount};
+}
+function prepareTownMotion(c,el,reuseSheet=null){
+ const [w,h]=townFrameSize(el),key=c.sprite+'|'+w+'x'+h;
+ const old=townMotionCache;
+ if(old?.key===key&&(!old.failed||performance.now()<old.retryAt))return old;
+ const plan=townMotionPlan(c),columns=Math.min(8,plan.frames.length);
+ const atlas=document.createElement('canvas');atlas.width=w*columns;atlas.height=h*Math.ceil(plan.frames.length/columns);
+ const entry={key,url:c.sprite,w,h,columns,atlas,slots:new Map(),runReady:false,jumpReady:false,complete:false,failed:false,retryAt:0};
+ townMotionCache=entry;
+ atlas.addEventListener('contextlost',()=>{if(townMotionCache===entry){entry.runReady=false;entry.jumpReady=false;entry.complete=false;entry.failed=true;entry.retryAt=performance.now()+350}});
+ const sheetPromise=reuseSheet||loadSpriteSheet(c);
+ // Cancel stale work between characters/screens/viewport sizes. Never enqueue
+ // live running frames behind the portrait renderer's obsolete requests.
+ entry.task=(async()=>{
+  const img=await sheetPromise;
+  if(townMotionCache!==entry)return;
+  if(typeof img.decode==='function'){try{await img.decode()}catch{/* onload already succeeded */}}
+  if(townMotionCache!==entry)return;
+  const fw=img.naturalWidth/c.columns,fh=img.naturalHeight/c.rows;
+  if(!(fw>0&&fh>0))throw Error('invalid sprite dimensions');
+  const ctx=atlas.getContext('2d');if(!ctx)throw Error('town canvas unavailable');
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  for(let i=0;i<plan.frames.length;i++){
+   if(townMotionCache!==entry||entry.failed)return;
+   const f=plan.frames[i],x=(i%columns)*w,y=Math.floor(i/columns)*h;
+   ctx.drawImage(img,f.col*fw,f.row*fh,fw,fh,x,y,w,h);
+   entry.slots.set(f.key,{x,y});
+   if(i+1===plan.runCount)entry.runReady=true;
+   if(i+1===plan.jumpCount)entry.jumpReady=true;
+   // Yield between small batches so tapping/holding controls is responsive.
+   if((i+1)%4===0&&i+1<plan.frames.length)await new Promise(requestAnimationFrame);
+  }
+  entry.complete=true;
+ })().catch(()=>{
+  if(townMotionCache!==entry)return;
+  entry.failed=true;entry.retryAt=performance.now()+1800;
+ }).finally(()=>{
+  // The cached city atlas contains just the needed display pixels; drop the
+  // large full-sheet reference (do not clear another screen's newer sheet).
+  if(activeSheet?.promise===sheetPromise)activeSheet=null;
+ });
+ return entry;
+}
+function renderTownFrame(el,entry,row,col){
+ const slot=entry?.slots.get(townFrameKey(row,col));if(!slot)return false;
+ let state=spriteStates.get(el);
+ if(!state){
+  const cv=document.createElement('canvas');cv.className='sprite-frame';cv.setAttribute('aria-hidden','true');el.append(cv);
+  state={canvas:cv,painted:null};spriteStates.set(el,state);
+ }
+ const key=entry.key+'|'+row+'|'+col;
+ if(state.painted===key)return true;
+ if(state.canvas.width!==entry.w)state.canvas.width=entry.w;
+ if(state.canvas.height!==entry.h)state.canvas.height=entry.h;
+ const ctx=state.canvas.getContext('2d');if(!ctx||ctx.isContextLost?.())return false;
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ try{ctx.clearRect(0,0,entry.w,entry.h);ctx.drawImage(entry.atlas,slot.x,slot.y,entry.w,entry.h,0,0,entry.w,entry.h)}catch{return false}
+ state.painted=key;el.classList.add('sprite-canvas-ready');
+ return true;
+}
 function initSpriteViews(){
  for(const el of screen.querySelectorAll('[data-sprite-id]')){
   const c=CHARACTERS.find(x=>x.id===el.dataset.spriteId);if(c)renderSpriteFrame(el,c,Number(el.dataset.spriteRow)||0,Number(el.dataset.spriteCol)||0)
  }
 }
 let portraitRaf=0;
-function view(html,{keepTown=false}={}){resetSpriteView();spriteObserver?.disconnect();cancelAnimationFrame(portraitRaf);if(homeKeyHandler){document.removeEventListener('keydown',homeKeyHandler);homeKeyHandler=null}if(!keepTown)stopTownBgm();stopGame();if(cityState){cancelAnimationFrame(cityState.raf);cityState=null}screen.innerHTML=html;userLabel();initSpriteViews()}
+function view(html,{keepTown=false}={}){if(townMotionCache&&(!townMotionCache.complete||townMotionCache.url!==character().sprite||html.includes('class="game-shell"')))townMotionCache=null;resetSpriteView();spriteObserver?.disconnect();cancelAnimationFrame(portraitRaf);if(homeKeyHandler){document.removeEventListener('keydown',homeKeyHandler);homeKeyHandler=null}if(!keepTown)stopTownBgm();stopGame();if(cityState){cancelAnimationFrame(cityState.raf);cityState=null}screen.innerHTML=html;userLabel();initSpriteViews()}
 function animatePortrait(interactive=false){
  const el=screen.querySelector('.portrait');if(!el)return;const c=character(),anims=c.animations;let motion='idle',started=performance.now(),tapIndex=0;
  el.classList.remove('portrait-animated');el.classList.add('portrait-live');
@@ -245,7 +325,7 @@ function animatePortrait(interactive=false){
  function frame(t){if(!el.isConnected)return;let a=anims[motion],elapsed=(t-started)/1000;if(motion!=='idle'&&elapsed>=a.count/a.fps){motion='idle';started=t;a=anims.idle;elapsed=0}const i=(a.start||0)+Math.floor(Math.max(0,elapsed)*a.fps)%a.count;renderSpriteFrame(el,c,a.row,i);portraitRaf=requestAnimationFrame(frame)}portraitRaf=requestAnimationFrame(frame)
 }
 function portrait(extra=''){const c=character();return `<div class="portrait ${extra}" data-sprite-id="${c.id}" data-sprite-row="0" data-sprite-col="0" style="background-image:url('${c.thumb}');background-size:contain;background-position:center;--idol-glow:${c.imageColor||'#d58cff'};--sheet-cols:${c.columns};--sheet-rows:${c.rows};--idle-steps:${c.animations.idle.count};--idle-pos:${c.animations.idle.count*100/(c.columns-1)}%;--idle-duration:${c.animations.idle.count/c.animations.idle.fps}s" aria-label="${c.name}"></div>`}
-function title(){view(`<section class="title-panel"><p class="sub">✦ THE SPARKLING RHYTHM WORLD ✦</p><h1 class="hero">M@STER BEAT</h1><div class="actions"><button id="start">スタート！</button></div></section>`);$('#start').onclick=()=>{if(save.name&&CHARACTERS.some(c=>c.id===save.character)){selected=Math.max(0,CHARACTERS.findIndex(c=>c.id===save.character));city()}else {idolFilter='ALL';choose()}}}
+function title(){view(`<section class="title-panel"><p class="sub">✦ THE SPARKLING RHYTHM WORLD ✦</p><h1 class="hero">M@STER BEAT</h1><div class="actions"><button id="start">スタート！</button></div></section>`);const saved=save.name&&CHARACTERS.find(c=>c.id===save.character);if(saved&&townMotionCache?.url!==saved.sprite)loadSpriteSheet(saved).catch(()=>{});$('#start').onclick=()=>{if(save.name&&CHARACTERS.some(c=>c.id===save.character)){selected=Math.max(0,CHARACTERS.findIndex(c=>c.id===save.character));city()}else {idolFilter='ALL';choose()}}}
 document.addEventListener('keydown',e=>{
  const start=screen.querySelector('.title-panel #start');
  if(!start||e.key.toLowerCase()!=='l'||e.ctrlKey||e.altKey||e.metaKey)return;
@@ -357,9 +437,10 @@ function greeting(reselected=false){view(`<section class="panel greeting-screen"
 let cityState=null;
 function city(position=null){
  if(position instanceof Event)position=null;
+ const c=character(),priorSheet=activeSheet?.url===c.sprite?activeSheet.promise:null;
  view(`<section class="city-screen" aria-label="M@STER TOWN"><div class="city" id="city-map"><div class="town-ground" aria-hidden="true"><div class="town-road"></div><div class="town-path town-path-top"></div><div class="town-path town-path-home"></div><div class="town-plaza"></div><div class="town-flowerbed f1"></div><div class="town-flowerbed f2"></div><div class="town-tree t1"></div><div class="town-tree t2"></div><div class="town-tree t3"></div><div class="town-tree t4"></div></div>
-<div class="town-building town-office" data-dest="office" aria-label="事務所"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="office-upper"><div class="office-sign">765 PRO</div><div class="office-windows"><i></i><i></i><i></i><i></i></div></div><div class="office-ground"><div class="office-shop"><div class="shop-awning"></div><div class="shop-glass"></div></div><div class="office-entry"><span>入口</span><div class="town-door"></div></div></div></div><div class="office-roof"></div><div class="office-roof-unit"></div><div class="town-label">事務所</div></div>
-<div class="town-building town-live" data-dest="live" aria-label="ライブ会場"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="theater-glass"></div><div class="live-marquee">M@STER THEATER</div><div class="theater-wing wing-left"><div class="live-poster"></div></div><div class="theater-wing wing-right"><div class="live-poster"></div></div><div class="theater-canopy"></div><div class="town-door"></div></div><div class="live-roof"></div><div class="theater-roof-fin"></div><div class="theater-step"></div><div class="town-label">ライブ会場</div></div>
+<div class="town-building town-office" data-dest="office" aria-label="765プロダクション（事務所）"><div class="town-building-shadow"></div><img class="office-town-art" src="assets/office-town.svg?v=71" alt="" draggable="false"><div class="town-label">事務所</div></div>
+<div class="town-building town-live" data-dest="live" aria-label="765 LIVE THEATER（ライブ会場）"><div class="town-building-shadow"></div><img class="theater-town-art" src="assets/theater-town.svg?v=71-papillon2" alt="" draggable="false"><div class="town-label">ライブ会場</div></div>
 <div class="town-building town-home" data-dest="home" aria-label="自宅"><div class="town-building-shadow"></div><div class="town-side"></div><div class="town-front"><div class="home-window"></div><div class="town-door"></div></div><div class="home-roof"></div><div class="town-label">自宅</div></div><div class="town-player-shadow" aria-hidden="true"></div><div class="city-player" id="city-player" role="button" tabindex="0" aria-label="アイドルをジャンプさせる"></div><div class="city-banner">M@STER TOWN</div><button class="alt town-settings-btn" id="town-settings">⚙ 設定</button><div class="city-bottom"><div class="city-hint" id="city-hint">WASD 移動 / L 入る</div><button id="enter-building" disabled>近づいて入る（L）</button></div><div class="city-controls" aria-label="スマホ用移動キー"><button data-move="up" aria-label="上へ">▲</button><div><button data-move="left" aria-label="左へ">◀</button><button data-move="down" aria-label="下へ">▼</button><button data-move="right" aria-label="右へ">▶</button></div></div></div></section>`,{keepTown:true});playTownBgm();
  cityState={x:position?.x??50,y:position?.y??63,keys:new Set(),touchMoves:new Map(),near:null,frame:0,last:performance.now(),facing:'right',cursor:null,jumpAt:null};
  $('#town-settings').onclick=()=>fieldSettings({x:cityState.x,y:cityState.y});
@@ -368,12 +449,13 @@ function city(position=null){
  const mobileTown=window.matchMedia('(pointer:coarse)').matches;enter.textContent=mobileTown?'近づいて入る':'近づいて入る（L）';
  const map=$('#city-map'),shadow=map.querySelector('.town-player-shadow');
  const buildings=[...map.querySelectorAll('.town-building')];
- const jump=()=>{if(cityState&&cityState.jumpAt===null){cityState.jumpAt=performance.now();fieldSound()}};
+ const jump=()=>{if(cityState?.motion?.jumpReady&&cityState.jumpAt===null){cityState.jumpAt=performance.now();fieldSound()}};
  player.addEventListener('click',e=>{e.stopPropagation();jump()});
  player.addEventListener('contextmenu',e=>e.preventDefault());
  player.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();jump()}});
  player.style.backgroundImage=`url("${character().thumb}")`;
  player.style.backgroundSize='contain';player.style.backgroundPosition='center';
+ cityState.motion=prepareTownMotion(c,player,priorSheet);
  function blocked(x,y){
   const r=map.getBoundingClientRect(),px=r.left+x*r.width/100,py=r.top+y*r.height/100;
   return buildings.some(b=>{const q=b.getBoundingClientRect();return px>q.left+5&&px<q.right-5&&py>q.top+q.height*.34&&py<q.bottom-13});
@@ -390,7 +472,14 @@ function city(position=null){
   const held=dir=>[...st.keys].some(key=>CITY_KEYS[key]===dir)||[...st.touchMoves.values()].includes(dir);
   const dx=Number(held('right'))-Number(held('left'));
   const dy=Number(held('down'))-Number(held('up'));
-  const moving=!!(dx||dy);
+  // A direction pressed while loading is held normally, but no position
+  // changes until EVERY run frame is ready. The current face cannot slide.
+  const [motionW,motionH]=townFrameSize(player);
+  if(!st.motion||st.motion.w!==motionW||st.motion.h!==motionH||(st.motion.failed&&timestamp>=st.motion.retryAt)){
+   st.motion=prepareTownMotion(c,player);
+  }
+  const moving=!!(dx||dy)&&st.motion.runReady;
+  const previous={x:st.x,y:st.y,frame:st.frame};
   if(moving){
    const len=Math.hypot(dx,dy);
    const w=map.clientWidth,h=map.clientHeight,speed=Math.min(w,h)*.40;
@@ -406,13 +495,13 @@ function city(position=null){
   st.near=near||null;
   enter.disabled=!near;
   enter.textContent=(near?`${near.name}に入る`:'近づいて入る')+(mobileTown?'':'（L）');
-  hint.textContent=near?`${near.name}に到着！ Lキーで入る`:'WASD 移動 / L 入る';
+  hint.textContent=!st.motion.runReady?(st.motion.failed?'モーション再読み込み中…':'モーション読み込み中…'):(near?`${near.name}に到着！ Lキーで入る`:'WASD 移動 / L 入る');
   player.style.left=shadow.style.left=st.x+'%';player.style.top=shadow.style.top=st.y+'%';
-  const c=character();
   let a,frame;
   const jumpAnim=c.animations.jump;
   const jumpDuration=jumpAnim.count/jumpAnim.fps;
   let jumpTime=st.jumpAt===null?null:Math.max(0,(timestamp-st.jumpAt)/1000);
+  if(jumpTime!==null&&!st.motion.jumpReady){st.jumpAt=timestamp;jumpTime=null}
   if(jumpTime!==null&&jumpTime>=jumpDuration){st.jumpAt=null;jumpTime=null}
   const lift=jumpTime===null?0:Math.sin(Math.PI*jumpTime/jumpDuration);
   player.style.setProperty('--jump-lift',`${-lift*player.offsetHeight*.42}px`);
@@ -439,7 +528,17 @@ function city(position=null){
     frame=Math.floor(timestamp/1000*a.fps)%a.count;
    }
   }
-  renderSpriteFrame(player,c,a.row,frame+(a.start||0));
+  if(!renderTownFrame(player,st.motion,a.row,frame+(a.start||0))){
+   if(moving){
+    // In the rare event of a lost canvas, undo this tick's translation instead
+    // of sliding with an idle picture; rebuild the cache before moving again.
+    Object.assign(st,previous);
+    player.style.left=shadow.style.left=st.x+'%';player.style.top=shadow.style.top=st.y+'%';
+    st.motion.runReady=false;st.motion.jumpReady=false;st.motion.complete=false;st.motion.failed=true;st.motion.retryAt=performance.now()+350;
+   }else{
+    const idle=c.animations.idle;renderTownFrame(player,st.motion,idle.row,idle.start||0);
+   }
+  }
   st.raf=requestAnimationFrame(update);
  }
  enter.onclick=()=>{if(cityState?.near)cityState.near.go()};

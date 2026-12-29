@@ -807,3 +807,13 @@ body:has(.game-shell) ::selection{background:transparent;color:inherit}
 .idol-filter-count{font-size:clamp(10px,2.5vw,14px);font-variant-numeric:tabular-nums;white-space:nowrap}
 .portrait:not(.sprite-canvas-ready),.city-player:not(.sprite-canvas-ready){background-size:contain!important;background-position:center!important;background-repeat:no-repeat}
 @media(max-height:440px){.panel.idol-list-panel{--idol-card-h:min(20dvh,max(30px,calc((100dvh - 165px)/2)),calc((100vw - 44px)/4 * 1.22));gap:3px}.idol-filters button{padding:3px}.idol-list-footer button{padding:4px 10px}}
+
+/* v71: recreate the 765 LIVE THEATER facade in the compact town perspective. */
+.town-live .theater-town-art{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.town-live{aspect-ratio:480/280}
+.town-live .town-building-shadow{inset:25% 1% -1% 3%;transform:skewX(-8deg)}
+.town-live .town-label{left:44%}
+
+.town-office .office-town-art{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.town-office{width:calc(var(--building-width)*.86);aspect-ratio:330/300}
+.town-office .town-building-shadow{inset:24% 0 -1% 5%}
