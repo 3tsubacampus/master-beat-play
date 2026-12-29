@@ -849,3 +849,128 @@ body:has(.game-shell) ::selection{background:transparent;color:inherit}
  .game-shell.ultimate-live .board{width:min(100%,calc(100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:calc(100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:auto;aspect-ratio:1;margin:auto;border-radius:0;border-width:1px;box-shadow:none;flex:0 0 auto}
  .ultimate-live .touch-controls{display:none}
 }
+
+/* v73: landscape phones only. Layout follows rotation without replacing screens or saving. */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:600px){
+ :root{--ls-left:max(10px,env(safe-area-inset-left));--ls-right:max(10px,env(safe-area-inset-right));--ls-bottom:max(6px,env(safe-area-inset-bottom));--ls-header:calc(34px + env(safe-area-inset-top));--ls-content:calc(100dvh - var(--ls-header) - var(--ls-bottom))}
+ #app>header{height:var(--ls-header);padding:env(safe-area-inset-top) var(--ls-right) 0 var(--ls-left);border-bottom-width:2px;box-shadow:none;font-size:12px}
+ #app>header .brand{font-size:17px}
+ main#screen,main#screen:has(.city-screen),main#screen:has(.home-room),main#screen:has(.song-screen){height:var(--ls-content);min-height:0;padding:6px var(--ls-right) 6px var(--ls-left);overflow:hidden}
+ .panel{max-height:100%;min-height:0;padding:9px 14px;overflow:auto;overscroll-behavior:contain}
+ .panel h2{font-size:20px;line-height:1.2;margin:3px 0 7px}
+ .panel .actions{gap:8px;margin-top:8px}
+ .panel .actions button{min-height:36px;padding:6px 14px;font-size:13px}
+ .panel .bubble{margin:5px auto;padding:6px 10px;font-size:13px;line-height:1.45}
+ .title-panel{gap:12px}.title-panel .hero{font-size:clamp(42px,21dvh,105px)}.title-panel .sub{font-size:14px}.title-panel #start{min-height:44px;padding:8px 32px}
+ /* Portrait-led story and office use two columns rather than stacking vertically. */
+ .panel:is(.story-screen,.greeting-screen){height:100%;width:min(760px,100%);display:grid;grid-template-columns:minmax(105px,36%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"portrait title" "portrait dialogue" "portrait actions";gap:5px 14px;align-items:center}
+ .panel:is(.story-screen,.greeting-screen) h2{grid-area:title}
+ .panel:is(.story-screen,.greeting-screen) .portrait{grid-area:portrait;align-self:center;justify-self:center;max-width:100%;width:min(100%,46dvh,225px);height:auto;aspect-ratio:192/208;transform:none;margin:0}
+ .panel:is(.story-screen,.greeting-screen) .bubble{grid-area:dialogue;min-height:0;max-height:100%;overflow:auto;margin:0;width:100%;max-width:none}
+ .panel:is(.story-screen,.greeting-screen) .actions{grid-area:actions;margin:0;padding-bottom:5px}
+ .office-screen{padding:26px 0 1px}
+ .office-heading{font-size:19px;left:4px;top:0}
+ .office-screen>.panel{width:min(730px,100%);height:100%;display:grid;grid-template-columns:minmax(100px,34%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 15px;align-items:center}
+ .office-screen>.panel>.portrait{grid-row:1/3;width:min(100%,43dvh,190px);height:auto;aspect-ratio:192/208;transform:none;margin:0;justify-self:center}
+ .office-screen>.panel>p{margin:0;font-size:15px}
+ .office-screen>.panel>.actions{margin:0;align-self:center}
+ /* Eight selection cards, five filters, persistent navigation. */
+ .panel.idol-list-panel{width:min(960px,100%);height:100%;padding:6px 10px;gap:5px;grid-template-rows:auto auto minmax(0,1fr) auto;--idol-card-h:auto;overflow:hidden}
+ .idol-list-panel h2{font-size:18px;margin:0}
+ .idol-list-panel .idol-filters button{min-height:32px;font-size:12px;padding:4px}
+ .idol-list-panel .idol-list-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:6px}
+ .idol-list-panel .idol-list-card{padding:2px}
+ .idol-list-panel .idol-list-sprite{width:min(100%,calc(100cqh * .923077));height:auto;max-height:100%}
+ .idol-list-footer button{min-height:34px;padding:4px 12px;font-size:12px}
+ .idol-filter-count,.idol-page-count{font-size:12px}
+ .idol-detail-shell{width:min(960px,100%);height:100%;grid-template-columns:38px minmax(0,1fr) 38px;gap:6px}
+ .idol-detail-shell .idol-out-arrow{min-height:44px}
+ .idol-detail-shell .panel.idol-detail-panel{padding:7px 10px;grid-template-rows:minmax(0,1fr) clamp(32px,12dvh,62px) auto;gap:4px;overflow:hidden}
+ .idol-detail-shell .idol-detail-main{grid-template-columns:minmax(80px,30%) minmax(0,1fr);gap:8px}
+ .idol-detail-visual{container-type:size}
+ .idol-detail-visual .portrait{width:min(100%,calc(100cqh * .923077),190px);height:auto;max-height:100%;transform:none}
+ .idol-detail-info{overflow:auto;justify-content:flex-start;padding:2px}
+ .idol-detail-shell .idol-nameplate h2{font-size:20px;line-height:1.05}
+ .idol-reading,.idol-credit{font-size:10px}
+ .idol-detail-shell .idol-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 10px;font-size:11px;line-height:1.1}
+ .idol-detail-shell .idol-fact{grid-template-columns:minmax(0,5.2em) minmax(0,1fr);padding:1px 0}
+ .idol-detail-shell .idol-fact-wide{grid-column:1/-1}
+ .idol-detail-shell .idol-detail-dialogue{font-size:12px;line-height:1.3;padding:4px 8px}
+ .idol-detail-shell .idol-detail-actions{margin:0}
+ .idol-detail-shell .idol-detail-actions button{min-height:35px;padding:4px 12px}
+ /* Town uses the wide map, with two-hand controls clear of destinations. */
+ main#screen:has(.city-screen),main#screen:has(.home-room){padding-block:0}
+ .city-screen .city{--building-width:min(24vw,42dvh,210px)}
+ .city-screen .city-player{width:clamp(48px,16dvh,84px)}
+ .city-screen .city-banner{left:12px;top:8px;font-size:20px}
+ .city-screen .city-controls{left:12px;bottom:10px;gap:4px}
+ .city-screen .city-controls button{width:44px;min-width:44px;height:40px;min-height:40px;padding:0}
+ .city-screen .city-bottom{right:12px;bottom:10px}
+ .city-screen #enter-building,.town-settings-btn{min-height:40px;padding:6px 12px}
+ .town-settings-btn{top:8px;right:12px;font-size:13px}
+ /* The room maintains its art/hotspot aspect ratio; labels stay in the scene. */
+ .natural-room .room-title{top:4px;left:10px;font-size:20px}
+ .natural-room-scene{width:min(90%,calc((var(--ls-content) - 34px)*1.5625));max-height:calc(var(--ls-content) - 34px)}
+ .natural-room .room-hotspot span{font-size:11px;padding:3px 5px}
+ .natural-room .room-hint{display:none}
+ /* Wide music browser: jacket carousel left, scores and launch/edit controls right. */
+ main#screen:has(.song-screen){padding-block:0}
+ .song-screen{display:grid;container-type:inline-size;grid-template-columns:minmax(0,1.8fr) minmax(185px,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"heading heading" "rail info" "rail difficulty";gap:5px 10px;padding:7px 0 5px}
+ .song-top{grid-area:heading;padding:0}
+ .song-heading-row h2{font-size:23px}.song-top-actions button{min-height:34px;font-size:12px;padding:5px 10px}
+ .song-help{display:none}
+ .song-rail{grid-area:rail;container-type:size;align-items:center;padding:6px 0 8px;gap:12px;min-height:0;width:100%;--tile-width:clamp(72px,calc(100cqh - 76px),210px)}
+ .song-rail::before,.song-rail::after{content:"";display:block;flex:0 0 max(0px,calc((100cqw - var(--tile-width))/2 - 12px))}
+ .song-tile{flex:0 0 var(--tile-width);max-width:none;min-width:0;padding-bottom:4px;gap:2px}
+ .song-tile strong{font-size:13px}.song-tile small{font-size:10px}.song-cover{font-size:55px}
+ .song-info{grid-area:info;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:7px;min-height:0;padding:0 3px;overflow:auto}
+ .song-info .actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;justify-content:flex-start;width:auto}
+ .song-info button{min-height:34px;font-size:11px;padding:5px 9px}
+ #song-detail{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+ .song-difficulties{grid-area:difficulty;display:flex;gap:4px;width:100%;margin:0 0 5px;justify-content:stretch;min-width:0;max-width:none}
+ .song-difficulties button{flex:1;min-width:0;min-height:38px;font-size:15px;padding:4px 3px;letter-spacing:0}
+ /* Live: maximize the square field; score and pause occupy side space, not the top. */
+ body:has(.game-shell)>#app>header{display:none}
+ main#screen:has(.game-shell){height:100dvh;padding:env(safe-area-inset-top) var(--ls-right) var(--ls-bottom) var(--ls-left);overflow:hidden}
+ .game-shell,.game-shell.ultimate-live{width:100%;height:100%;max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:center;justify-content:center;gap:8px}
+ .game-shell .hud,.game-shell.ultimate-live .hud{display:contents}
+ .game-shell .hud .hud-stat{grid-column:1;grid-row:1;align-self:center;justify-self:center;min-width:0;text-align:center;overflow-wrap:anywhere}
+ .game-shell .hud-stat small{font-size:clamp(10px,2.6vw,15px)}
+ .game-shell .hud-stat strong{font-size:clamp(20px,5vw,35px)}
+ .game-shell #pause-btn{grid-column:3;grid-row:1;align-self:start;justify-self:end;margin-top:8px;min-width:44px;min-height:44px}
+ .game-shell .board,.game-shell.ultimate-live .board{grid-column:2;grid-row:1;width:min(calc(100dvh - env(safe-area-inset-top) - var(--ls-bottom)),calc((100vw - var(--ls-left) - var(--ls-right)) * .72));max-width:100%;height:auto;max-height:100%;min-height:0;aspect-ratio:1;margin:0;border-radius:8px;box-shadow:none}
+ .game-shell .touch-controls{display:none}
+ .pause-overlay{gap:10px}.pause-overlay .pause-heading{font-size:clamp(26px,10dvh,55px)}
+ /* Results split score summary from breakdown. No action can be cut off. */
+ .panel:has(#result-next){width:min(780px,100%);height:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto auto;gap:5px 12px;align-items:center;overflow:auto}
+ .panel:has(#result-next)>h2{grid-column:1/-1;margin:0}
+ .panel:has(#result-next)>#result-clear{grid-column:1;grid-row:2;margin:0;font-size:20px}
+ .panel:has(#result-next)>#result-song{grid-column:2;grid-row:2;margin:0;font-size:13px}
+ .panel:has(#result-next)>.score-big{grid-column:1;grid-row:3;margin:0;font-size:clamp(30px,14dvh,58px)}
+ .panel:has(#result-next)>.result-rank{grid-column:1;grid-row:4;margin:0;font-size:16px}
+ .panel:has(#result-next)>p:nth-of-type(3){grid-column:2;grid-row:3;margin:0;font-size:17px}
+ .panel:has(#result-next)>.bubble{grid-column:2;grid-row:4;width:100%;margin:0;max-width:none}
+ .panel:has(#result-next)>.actions{grid-column:1/-1;grid-row:5;margin:0;padding-bottom:5px}
+ /* Rankings retain fixed top navigation; settings stay scrollable on compact phones. */
+ .panel.ranking-panel{width:min(900px,100%);height:100%;overflow:hidden;gap:6px}
+ .ranking-heading h2{font-size:19px}.ranking-scroll{padding:2px 5px 5px}
+ .ranking-scroll .ranking-song{margin-bottom:7px;padding:7px 12px}
+ .panel.settings-panel{width:min(760px,100%);max-width:100%;overflow:auto}
+ .panel.settings-panel .setting-row{min-height:32px;gap:10px}
+ .setting-row label,.setting-row output{font-size:13px}
+ .panel.settings-panel .actions{margin-top:6px}
+ .panel:has(#name-form){width:min(620px,100%)}.name-input{font-size:16px;padding:9px 14px}
+ .memory-reset-panel p{margin:8px 0;font-size:14px}
+ /* Chart editor remains vertically scrollable with horizontal timeline scroll. */
+ body:has(.editor-screen){height:auto;overflow:auto}
+ main#screen:has(.editor-screen){height:auto;min-height:var(--ls-content);overflow:visible;display:block;padding:6px var(--ls-right) var(--ls-bottom) var(--ls-left)}
+ .editor-screen{width:100%;padding:7px 4px 30px}
+ .editor-heading{position:sticky;top:0;z-index:5;background:#100925;padding:4px 0}
+ .editor-heading h2{font-size:21px;margin:0}
+ .editor-heading #editor-back{min-height:38px;padding:6px 12px}
+ .editor-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+ .editor-fields input,.editor-fields select{min-width:0;font-size:16px}
+ .editor-import{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .editor-timeline-wrap{max-width:100%;touch-action:pan-x pan-y}
+ .ed-delete-dialog{max-height:calc(100dvh - 24px);overflow:auto}
+}

@@ -57,7 +57,7 @@ for(const entry of window.IDOL_ROSTER_V69){
  IDOL_PROFILES[id]=profileFacts;
 }
 for(const c of CHARACTERS){
- const assetVersion=c.id==="mizuki"?"70-mizuki1":"69";
+ const assetVersion=["mami","miki","yukiho","tsubasa","tamaki","mirai","reika"].includes(c.id)?"73-motion7":c.id==="mizuki"?"70-mizuki1":"69";
  c.sprite=`assets/${c.id}.png?v=${assetVersion}`;c.thumb=`assets/portraits/${c.id}.png?v=${assetVersion}`;c.frame=[576,624];
  // Existing 4 legacy sheets retain their 11-row / per-character running count.
  if(c.rows===10)c.animations=makeModernAnimations();
@@ -2020,3 +2020,18 @@ document.addEventListener('keydown',e=>{
 },true);
 
 restoreOfficialEditorAfterReload().catch(()=>title());
+
+// On phones, keep the selected jacket centered after a physical rotation.
+// No view reconstruction, chart restart, or changes to game time.
+if(typeof matchMedia==='function'){
+ const landscapePhone=matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:600px)');
+ const recenterAfterRotation=()=>{
+  if(!matchMedia('(pointer:coarse)').matches)return;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   const tile=document.querySelector('.song-rail .song-tile.selected');
+   if(tile&&tile.isConnected)tile.scrollIntoView({behavior:'auto',block:'nearest',inline:'center'});
+  }));
+ };
+ if(landscapePhone.addEventListener)landscapePhone.addEventListener('change',recenterAfterRotation);
+ else landscapePhone.addListener?.(recenterAfterRotation);
+}
