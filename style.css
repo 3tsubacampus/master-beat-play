@@ -796,12 +796,13 @@ body:has(.game-shell) ::selection{background:transparent;color:inherit}
 }
 .idol-list-panel .idol-list-sprite{object-fit:contain;display:block;max-width:100%;max-height:100%;pointer-events:none;user-select:none}
 .idol-list-empty{min-height:0;min-width:0}
-.idol-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(3px,1vw,10px)}
-.idol-filters button{padding:7px 3px;min-width:0;font-size:clamp(10px,2.8vw,15px);white-space:nowrap;line-height:1.2;border-radius:8px}
+.idol-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(2px,.7vw,8px)}
+.idol-filters button{padding:7px 3px;min-width:0;font-size:clamp(9px,2.45vw,15px);white-space:nowrap;line-height:1.2;border-radius:8px}
 .idol-filters [aria-pressed=true]{color:#fff;background:#6246a4;border-color:#e1c0ff;box-shadow:0 0 8px #d08fff77}
 .idol-filters [data-idol-filter="Fairy"][aria-pressed=true]{background:#244c98;border-color:#8bcaff}
 .idol-filters [data-idol-filter="Princess"][aria-pressed=true]{background:#9f3675;border-color:#ffaddd}
 .idol-filters [data-idol-filter="Angel"][aria-pressed=true]{background:#9c7319;border-color:#fff0a8}
+.idol-filters [data-idol-filter="765AS"][aria-pressed=true]{background:#a34a32;border-color:#ffd4a9}
 .idol-filters button.idol-cursor{outline:2px solid white;outline-offset:2px;filter:brightness(1.15);transform:none}
 .idol-filter-count{font-size:clamp(10px,2.5vw,14px);font-variant-numeric:tabular-nums;white-space:nowrap}
 .portrait:not(.sprite-canvas-ready),.city-player:not(.sprite-canvas-ready){background-size:contain!important;background-position:center!important;background-repeat:no-repeat}

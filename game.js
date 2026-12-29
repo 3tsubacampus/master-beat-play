@@ -28,7 +28,16 @@ const IDOL_PROFILES={
  nao:{"reading":"よこやま なお","type":"Princess","age":"17歳","birthday":"2月12日","blood":"O型","sign":"水瓶座","hand":"右","height":"159cm","weight":"46kg","measurements":"84 / 57 / 83","origin":"大阪府","hobby":"銭湯＆温泉巡り","skill":"スタミナがある","favorite":"友達とおしゃべり"}
 };
 // v69: add the entire 765 MILLION ALLSTARS roster without changing the existing save key.
-const IDOL_TYPES=['ALL','Fairy','Princess','Angel'];
+const IDOL_TYPES=['ALL','Fairy','Princess','Angel','765AS'];
+const IDOL_765AS_IDS=new Set(['haruka','chihaya','yukiho','yayoi','ritsuko','azusa','iori','makoto','ami','mami','miki','takane','hibiki']);
+const IDOL_NAME_COLLATOR=new Intl.Collator('ja',{usage:'sort'});
+function compareIdolListOrder(a,b){
+ const ca=CHARACTERS[a],cb=CHARACTERS[b];
+ const group=Number(!IDOL_765AS_IDS.has(ca.id))-Number(!IDOL_765AS_IDS.has(cb.id));
+ if(group)return group;
+ const reading=c=>(IDOL_PROFILES[c.id]?.reading||c.name).replace(/\s+/g,'');
+ return IDOL_NAME_COLLATOR.compare(reading(ca),reading(cb))||IDOL_NAME_COLLATOR.compare(ca.id,cb.id);
+}
 const IDOL_ROW_COUNTS=Object.freeze([7,6,6,4,5,8,6,6,8,8]);
 const makeModernAnimations=()=>({
  idle:{row:0,count:7,fps:5},neutral:{row:0,count:1,fps:1},
@@ -242,7 +251,12 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)start.click();
 },true);
 let idolListPage=0,idolFilter='ALL';
-function filteredIdolIndices(filter=idolFilter){return CHARACTERS.map((_,i)=>i).filter(i=>filter==='ALL'||IDOL_PROFILES[CHARACTERS[i].id]?.type===filter)}
+function filteredIdolIndices(filter=idolFilter){
+ return CHARACTERS.map((_,i)=>i).filter(i=>{
+  const id=CHARACTERS[i].id;
+  return filter==='ALL'||(filter==='765AS'?IDOL_765AS_IDS.has(id):IDOL_PROFILES[id]?.type===filter);
+ }).sort(compareIdolListOrder);
+}
 function idolDetailPage(){const i=filteredIdolIndices().indexOf(selected);return Math.max(0,Math.floor(i/idolPageSize()))}
 function stepIdolDetail(delta){const ids=filteredIdolIndices(),i=ids.indexOf(selected);selected=ids[(Math.max(0,i)+delta+ids.length)%ids.length];idolDetail()}
 function setIdolFilter(type,keyboard=false){
