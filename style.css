@@ -831,3 +831,21 @@ body:has(.game-shell) ::selection{background:transparent;color:inherit}
 .ranking-scroll .muted{margin:0 0 10px;text-align:left}
 .ranking-scroll .ranking-song{margin:0 0 10px;overflow-wrap:anywhere}
 @media(max-height:420px){.panel.ranking-panel{padding:8px;gap:5px}.ranking-heading #back-home{min-height:44px}.ranking-heading h2{font-size:18px}}
+
+/* ULTIMATE prototype is visible only for First Sparkle. */
+.song-difficulties button[hidden]{display:none!important}
+.song-difficulties #diff-master{border-color:#49dfff}
+.song-difficulties .ultimate-choice{border-color:#e394ff;color:#fff3ff;background:linear-gradient(145deg,#4c124a,#241536 60%,#140b25);box-shadow:4px 4px 0 #060713,0 0 12px #c065ff77}
+@media(max-width:650px){.song-difficulties{max-width:calc(100vw - 16px);gap:6px}.song-difficulties button{min-width:0;padding:7px 8px;font-size:clamp(15px,4vw,19px);letter-spacing:0}}
+@media(max-height:560px){.song-difficulties button{padding:4px 8px;min-height:28px}}
+.ultimate-live .hud-stat small{color:#edbfff}
+
+/* Make the ULTIMATE touch area as large as the viewport allows, with a square board. */
+@media(pointer:coarse){
+ body:has(.ultimate-live) > #app > header{display:none}
+ main:has(.ultimate-live){height:100dvh;min-height:0;padding:0;overflow:hidden}
+ .game-shell.ultimate-live{width:100%;max-width:none;justify-content:flex-start;gap:0}
+ .ultimate-live .hud{padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top))}
+ .game-shell.ultimate-live .board{width:min(100%,calc(100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:calc(100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:auto;aspect-ratio:1;margin:auto;border-radius:0;border-width:1px;box-shadow:none;flex:0 0 auto}
+ .ultimate-live .touch-controls{display:none}
+}
