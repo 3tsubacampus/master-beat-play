@@ -57,7 +57,8 @@ for(const entry of window.IDOL_ROSTER_V69){
  IDOL_PROFILES[id]=profileFacts;
 }
 for(const c of CHARACTERS){
- c.sprite=`assets/${c.id}.png?v=69`;c.thumb=`assets/portraits/${c.id}.png?v=69`;c.frame=[576,624];
+ const assetVersion=c.id==="mizuki"?"70-mizuki1":"69";
+ c.sprite=`assets/${c.id}.png?v=${assetVersion}`;c.thumb=`assets/portraits/${c.id}.png?v=${assetVersion}`;c.frame=[576,624];
  // Existing 4 legacy sheets retain their 11-row / per-character running count.
  if(c.rows===10)c.animations=makeModernAnimations();
 }
