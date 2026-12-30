@@ -951,6 +951,8 @@ function stopEditorAudio(){editorState?.cleanup?.();if(editorAudio){disposeMedia
 function coverUrl(song){if(song.coverBlob)return URL.createObjectURL(song.coverBlob);return null}
 function songTile(song){const el=document.createElement('button');el.type='button';el.className='song-tile';el.dataset.songId=song.id;el.classList.add(song.kind==='user'?'song-user':'song-official');const cover=document.createElement('div');cover.className='song-cover';if(song.coverBlob||song.coverUrl){const u=song.coverBlob?coverUrl(song):song.coverUrl;cover.style.backgroundImage=`url("${u}")`;if(song.coverBlob)el._coverURL=u}else{cover.textContent=song.coverTheme?song.title:song.kind==='tutorial'?'MB':'♫';cover.classList.add('song-cover-default');if(song.coverTheme){cover.classList.add('official-text-cover');cover.style.backgroundImage='linear-gradient(135deg,'+song.coverTheme+')'}}const title=document.createElement('strong');title.textContent=song.title;const artist=document.createElement('small');artist.className='song-artist';artist.textContent=String(song.artist||'').trim()||'不明';const bpm=document.createElement('small');bpm.className='song-bpm';bpm.textContent='BPM '+song.bpm;const flag=document.createElement('span');flag.className='song-origin';flag.textContent=song.kind==='user'?'PLAYER ORIGINAL':'OFFICIAL';el.append(cover,flag,title,artist,bpm);return el}
 let songSelectState=null;
+// Session-only option, explicitly OFF on every fresh game load.
+let autoPlaySelected=false;
 // Start the same media element during the venue-entry gesture, before loading
 // the saved catalog. Reuse it for subsequent previews (important on mobile Safari).
 function playPreview(song,{prime=false}={}){
@@ -989,8 +991,14 @@ for(const event of ['pointerup','click','keydown'])document.addEventListener(eve
 },true);
 async function musicSelect(restore=null){
  const returning=!!restore?.songId;if(!returning)stopPreview();stopEditorAudio();activeSong=null;
- view(`<section class="song-screen"><div class="song-top"><div class="song-heading-row"><h2>MUSIC SELECT</h2><div class="song-top-actions"><button id="song-settings" class="alt">⚙ 設定</button><button id="back-city" class="alt">街へ戻る</button></div></div><div class="song-help"><p>PC：WASD/J・K 移動　L 決定　I 戻る</p><p>スマホ：左右スライドで楽曲移動・タップで選択</p></div></div><div class="song-rail" id="song-rail" tabindex="0" aria-label="楽曲一覧"></div><div class="difficulty-pick song-difficulties" id="song-difficulties" hidden><button id="diff-hard" type="button">HARD</button><button id="diff-master" type="button">MASTER</button><button id="diff-ultimate" class="ultimate-choice" type="button" hidden>ULTIMATE</button></div><div class="song-info"><div class="song-selection"><div id="song-detail">ランク — / スコア —</div><p id="difficulty-hint" hidden></p></div><div class="actions"><button id="song-editor" class="alt">＋ 楽曲を追加する</button><button id="song-edit" class="alt" hidden>譜面を編集</button></div></div></section>`);
+ view(`<section class="song-screen"><div class="song-top"><div class="song-heading-row"><h2>MUSIC SELECT</h2><div class="song-top-actions"><button id="song-autoplay" class="alt" type="button" aria-pressed="${autoPlaySelected}" title="オートプレイの結果はランキングや自己ベストに保存しません">AUTO: ${autoPlaySelected?'ON':'OFF'}</button><button id="song-settings" class="alt">⚙ 設定</button><button id="back-city" class="alt">街へ戻る</button></div></div><div class="song-help"><p>PC：WASD/J・K 移動　L 決定　I 戻る</p><p>スマホ：左右スライドで楽曲移動・タップで選択</p></div></div><div class="song-rail" id="song-rail" tabindex="0" aria-label="楽曲一覧"></div><div class="difficulty-pick song-difficulties" id="song-difficulties" hidden><button id="diff-hard" type="button">HARD</button><button id="diff-master" type="button">MASTER</button><button id="diff-ultimate" class="ultimate-choice" type="button" hidden>ULTIMATE</button></div><div class="song-info"><div class="song-selection"><div id="song-detail">ランク — / スコア —</div><p id="difficulty-hint" hidden></p></div><div class="actions"><button id="song-editor" class="alt">＋ 楽曲を追加する</button><button id="song-edit" class="alt" hidden>譜面を編集</button></div></div></section>`);
  const page=screen.querySelector('.song-screen');
+ const autoToggle=$('#song-autoplay');
+ autoToggle.onclick=()=>{
+  autoPlaySelected=!autoPlaySelected;
+  autoToggle.textContent='AUTO: '+(autoPlaySelected?'ON':'OFF');
+  autoToggle.setAttribute('aria-pressed',String(autoPlaySelected));
+ };
  if(!previewAudio){
   const initial=officialCatalog().find(song=>song.id===restore?.songId)||officialCatalog()[0];
   if(initial)playPreview(initial,{prime:true});
@@ -1029,7 +1037,7 @@ async function musicSelect(restore=null){
  function launch(d){
   if(!activeSong||!available(activeSong).includes(d))return;
   const song=officialBase(activeSong.id)?officialDifficulty(activeSong.id,d):{...activeSong,difficulty:d,notes:activeSong.charts?.[d]||activeSong.notes||CHART};
-  songSelectState=null;stopPreview();startGame(song);
+  songSelectState=null;stopPreview();startGame(song,autoPlaySelected);
  }
  songs.forEach((song,i)=>{
   const tile=songTile(song);rail.append(tile);
@@ -1344,10 +1352,10 @@ function prepareLiveMedia(song,entry){
 window.addEventListener('keydown',e=>{
  if((liveEntry||game?.preparing)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();e.stopImmediatePropagation()}
 },true);
-function startGame(song=activeSong||tutorialSong){
+function startGame(song=activeSong||tutorialSong,autoPlay=false){
  if(liveEntry||game?.preparing)return;
  window.getSelection?.()?.removeAllRanges();activeSong=song;stopPreview();audio();
- const entry={intro:makeLiveDoors(),controller:new AbortController(),el:null,url:null};
+ const entry={intro:makeLiveDoors(),controller:new AbortController(),el:null,url:null,autoPlay:!!autoPlay};
  liveEntry=entry;screen.inert=true;
  // Attach a rejection handler immediately, since the doors may still be moving.
  entry.ready=prepareLiveMedia(song,entry).then(()=>({ok:true}),error=>({ok:false,error}));
@@ -1365,7 +1373,8 @@ function startGame(song=activeSong||tutorialSong){
  })();
 }
 
-function mountLiveGame(song,entry){view(`<section class="game-shell${song.ultimateMotion?' ultimate-live':''}"><div class="hud"><span class="hud-stat"><small>${song.ultimateMotion?'ULTIMATE / SCORE':'SCORE'}</small><strong id="hud-score">0</strong></span><button class="alt" id="pause-btn" aria-label="ポーズ">⏸️</button></div><div class="board"><div id="pause-overlay" class="pause-overlay" hidden><div class="pause-heading" id="pause-heading">PAUSE</div><p id="pause-subtitle" hidden></p><button class="alt" id="quit">ライブを終了</button></div><canvas id="game-canvas" width="600" height="600" aria-label="4レーンのリズムゲーム"></canvas></div><div class="touch-controls">${LANE_NAMES.map((n,i)=>`<button data-lane="${i}">${n}</button>`).join('')}</div></section>`);const canvas=$('#game-canvas'),ctx=canvas.getContext('2d');canvas.addEventListener('pointerdown',e=>{if(!game)return;e.preventDefault();const r=canvas.getBoundingClientRect(),field=game.renderedField||liveField(r),p=canvasPoint(r,field,e.clientX,e.clientY);const lane=game.song.ultimateMotion?ultimateTouchLane(game,p.x,p.y):quadrantLane(p.x,p.y);const distance=Math.hypot(p.x-300,p.y-300);if(lane<0||!game.song.ultimateMotion&&(distance<62||!field.wide&&distance>260))return;canvas.setPointerCapture(e.pointerId);if(!game.pointerLanes)game.pointerLanes=new Map();game.pointerLanes.set(e.pointerId,lane);press(lane)});const endPointer=e=>{const lane=game?.pointerLanes?.get(e.pointerId);if(lane!==undefined){release(lane);game.pointerLanes.delete(e.pointerId)}};canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('lostpointercapture',endPointer);const img=new Image();img.src=character().sprite;game={running:false,preparing:true,ctx,img,notes:makeNotes(),song,pressed:new Set(),held:new Map(),score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,feedback:'READY?',feedbackAt:0,laneFeedback:Array(4).fill(null),failAt:-Infinity,failDuration:character().animations.fail.count/character().animations.fail.fps,specialAt:-100,specialName:null,lastBeat:-1,start:ctxAudio.currentTime+.3,scheduledUntil:0,ending:false,clearRate:CLEAR_RATE};$('#quit').onclick=()=>{musicSelect()};$('#pause-btn').onclick=()=>togglePause();document.querySelectorAll('[data-lane]').forEach(b=>{const l=Number(b.dataset.lane);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(l)});b.addEventListener('pointerup',e=>{e.preventDefault();release(l)});b.addEventListener('pointercancel',()=>release(l));b.addEventListener('lostpointercapture',()=>release(l))});const g=game;g.tempoMap=tempoMap(song);const links=chartLinks(g.notes);g.links=links.groups.map(group=>({...group,beat:beatAtTime(g.tempoMap,group.time)}));for(const n of links.blue)n.linked=true;for(const n of g.notes){n.beat=beatAtTime(g.tempoMap,n.t);n.endBeat=beatAtTime(g.tempoMap,n.t+n.duration)}g.maxScore=g.notes.reduce((sum,n)=>sum+1000+(n.type==='hold'?500:0),0);
+function mountLiveGame(song,entry){view(`<section class="game-shell${song.ultimateMotion?' ultimate-live':''}"><div class="hud"><span class="hud-stat"><small>${entry.autoPlay?'AUTO PLAY / SCORE':song.ultimateMotion?'ULTIMATE / SCORE':'SCORE'}</small><strong id="hud-score">0</strong></span><button class="alt" id="pause-btn" aria-label="ポーズ">⏸️</button></div><div class="board"><div id="pause-overlay" class="pause-overlay" hidden><div class="pause-heading" id="pause-heading">PAUSE</div><p id="pause-subtitle" hidden></p><button class="alt" id="quit">ライブを終了</button></div><canvas id="game-canvas" width="600" height="600" aria-label="4レーンのリズムゲーム"></canvas></div><div class="touch-controls">${LANE_NAMES.map((n,i)=>`<button data-lane="${i}">${n}</button>`).join('')}</div></section>`);const canvas=$('#game-canvas'),ctx=canvas.getContext('2d');canvas.addEventListener('pointerdown',e=>{if(!game||game.autoPlay)return;e.preventDefault();const r=canvas.getBoundingClientRect(),field=game.renderedField||liveField(r),p=canvasPoint(r,field,e.clientX,e.clientY);const lane=game.song.ultimateMotion?ultimateTouchLane(game,p.x,p.y):quadrantLane(p.x,p.y);const distance=Math.hypot(p.x-300,p.y-300);if(lane<0||!game.song.ultimateMotion&&(distance<62||!field.wide&&distance>260))return;canvas.setPointerCapture(e.pointerId);if(!game.pointerLanes)game.pointerLanes=new Map();game.pointerLanes.set(e.pointerId,lane);press(lane)});const endPointer=e=>{const lane=game?.pointerLanes?.get(e.pointerId);if(lane!==undefined){release(lane);game.pointerLanes.delete(e.pointerId)}};canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('lostpointercapture',endPointer);const img=new Image();img.src=character().sprite;game={running:false,preparing:true,ctx,img,notes:makeNotes(),song,autoPlay:entry.autoPlay,pressed:new Set(),held:new Map(),score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,feedback:'READY?',feedbackAt:0,laneFeedback:Array(4).fill(null),failAt:-Infinity,failDuration:character().animations.fail.count/character().animations.fail.fps,specialAt:-100,specialName:null,lastBeat:-1,start:ctxAudio.currentTime+.3,scheduledUntil:0,ending:false,clearRate:CLEAR_RATE};$('#quit').onclick=()=>{musicSelect()};$('#pause-btn').onclick=()=>togglePause();document.querySelectorAll('[data-lane]').forEach(b=>{const l=Number(b.dataset.lane);b.addEventListener('pointerdown',e=>{e.preventDefault();if(game?.autoPlay)return;b.setPointerCapture(e.pointerId);press(l)});b.addEventListener('pointerup',e=>{e.preventDefault();release(l)});b.addEventListener('pointercancel',()=>release(l));b.addEventListener('lostpointercapture',()=>release(l))});const g=game;g.tempoMap=tempoMap(song);const links=chartLinks(g.notes);g.links=links.groups.map(group=>({...group,beat:beatAtTime(g.tempoMap,group.time)}));for(const n of links.blue)n.linked=true;for(const n of g.notes){n.beat=beatAtTime(g.tempoMap,n.t);n.endBeat=beatAtTime(g.tempoMap,n.t+n.duration)}g.maxScore=g.notes.reduce((sum,n)=>sum+1000+(n.type==='hold'?500:0),0);
+ if(g.autoPlay)prepareAutoPlay(g);
  g.entryController=entry.controller;g.introEl=entry.intro;
  songAudio=entry.el;songURL=entry.url;entry.el=null;entry.url=null;
  g.visualStart=performance.now();g.chartStarted=false;g.readyRemaining=LIVE_WAIT_MS;screen.inert=true;
@@ -1427,10 +1436,47 @@ function failMotionElapsed(g,t){
  const elapsed=t-g.failAt;
  return elapsed>=0&&elapsed<g.failDuration?elapsed:null;
 }
-function press(l){const g=game;if(!g||!g.running||g.paused||g.ending||g.pressed.has(l))return;g.pressed.add(l);const t=now();const note=g.notes.filter(n=>n.l===l&&!n.hit&&!n.miss&&Math.abs(n.t-t)<.23).sort((a,b)=>Math.abs(a.t-t)-Math.abs(b.t-t))[0];if(!note)return;note.hit=true;const delta=Math.abs(note.t-t);const points=delta<.085?1000:500;g.score+=points;g.combo++;if([10,30,60,100].includes(g.combo)){g.specialAt=t;g.specialName=g.combo>=30?'jump':'wave'}g.maxCombo=Math.max(g.maxCombo,g.combo);g[points===1000?'perfect':'good']++;g.feedback=points===1000?'PERFECT ✦':'GOOD!';g.feedbackAt=t;g.laneFeedback[l]={text:g.feedback,time:t};if(note.type==='hold'){note.held=true;g.held.set(l,note)}else note.done=true;playHitSample()}
-function release(l){const g=game;if(!g||g.paused)return;g.pressed.delete(l);const n=g.held.get(l);if(n){if(now()<n.t+n.duration-.17){n.miss=true;g.combo=0;g.miss++;g.feedback='HOLD MISS';g.feedbackAt=now();g.laneFeedback[l]={text:g.feedback,time:now()};triggerFailMotion(g,now())}else{g.score+=500;g.feedback='HOLD OK ✦';g.feedbackAt=now();g.laneFeedback[l]={text:g.feedback,time:now()}}n.done=true;g.held.delete(l)}}
+function press(l){const g=game;if(!g||g.autoPlay||!g.running||g.paused||g.ending||g.pressed.has(l))return;g.pressed.add(l);const t=now();const note=g.notes.filter(n=>n.l===l&&!n.hit&&!n.miss&&Math.abs(n.t-t)<.23).sort((a,b)=>Math.abs(a.t-t)-Math.abs(b.t-t))[0];if(!note)return;note.hit=true;const delta=Math.abs(note.t-t);const points=delta<.085?1000:500;g.score+=points;g.combo++;if([10,30,60,100].includes(g.combo)){g.specialAt=t;g.specialName=g.combo>=30?'jump':'wave'}g.maxCombo=Math.max(g.maxCombo,g.combo);g[points===1000?'perfect':'good']++;g.feedback=points===1000?'PERFECT ✦':'GOOD!';g.feedbackAt=t;g.laneFeedback[l]={text:g.feedback,time:t};if(note.type==='hold'){note.held=true;g.held.set(l,note)}else note.done=true;playHitSample()}
+function release(l){const g=game;if(!g||g.autoPlay||g.paused)return;g.pressed.delete(l);const n=g.held.get(l);if(n){if(now()<n.t+n.duration-.17){n.miss=true;g.combo=0;g.miss++;g.feedback='HOLD MISS';g.feedbackAt=now();g.laneFeedback[l]={text:g.feedback,time:now()};triggerFailMotion(g,now())}else{g.score+=500;g.feedback='HOLD OK ✦';g.feedbackAt=now();g.laneFeedback[l]={text:g.feedback,time:now()}}n.done=true;g.held.delete(l)}}
 function missNote(g,n,t){if(!n.hit&&!n.miss&&t>n.t+.23){n.miss=true;g.miss++;g.combo=0;g.feedback='MISS';g.feedbackAt=t;g.laneFeedback[n.l]={text:'MISS',time:t};triggerFailMotion(g,t)}}
-function loop(){const g=game;if(!g||!g.running)return;const t=now();if(t>=(Number.isFinite(Number(g.song.chartEnd))&&Number(g.song.chartEnd)>Number(g.song.chartStart||0)?Number(g.song.chartEnd)-Number(g.song.chartStart||0):(g.song.duration||Math.max(5,...g.notes.map(n=>n.t+n.duration+2))))){beginEnding();return}for(const n of g.notes)missNote(g,n,t);for(const [l,n] of g.held){if(t>=n.t+n.duration){n.done=true;g.score+=500;g.held.delete(l);g.feedback='HOLD OK ✦';g.feedbackAt=t;g.laneFeedback[l]={text:g.feedback,time:t}}}
+// Auto events use the same chart clock as manual play; missed animation
+// frames cannot discard events. Per-note hold tails also support overlapping
+// or simultaneous chart events without simulating fragile keyboard presses.
+function prepareAutoPlay(g){
+ g.autoEvents=g.notes.flatMap(note=>{
+  const events=[{time:note.t,note,tail:false}];
+  if(note.type==='hold')events.push({time:note.t+note.duration,note,tail:true});
+  return events;
+ }).sort((a,b)=>a.time-b.time||Number(a.tail)-Number(b.tail));
+ g.autoIndex=0;
+}
+function advanceAutoPlay(g,t){
+ if(!g.autoPlay||!g.running||g.paused||g.preparing||g.ending)return;
+ let audible=false;
+ while(g.autoIndex<g.autoEvents.length&&g.autoEvents[g.autoIndex].time<=t+1e-7){
+  const {time,note,tail}=g.autoEvents[g.autoIndex++];
+  if(tail){
+   if(!note.hit||note.done)continue;
+   note.done=true;note.held=false;g.score+=500;
+   g.feedback='HOLD OK ✦';
+  }else{
+   if(note.hit||note.miss)continue;
+   note.hit=true;g.score+=1000;g.combo++;g.perfect++;
+   if([10,30,60,100].includes(g.combo)){g.specialAt=time;g.specialName=g.combo>=30?'jump':'wave'}
+   g.maxCombo=Math.max(g.maxCombo,g.combo);
+   g.feedback='PERFECT ✦';
+   if(note.type==='hold')note.held=true;else note.done=true;
+   // Do not emit a burst of old sounds after an unusually delayed frame.
+   if(t-time<=.085)audible=true;
+  }
+  g.feedbackAt=time;g.laneFeedback[note.l]={text:g.feedback,time};
+ }
+ if(audible)playHitSample();
+}
+function loop(){const g=game;if(!g||!g.running)return;const t=now();const end=(Number.isFinite(Number(g.song.chartEnd))&&Number(g.song.chartEnd)>Number(g.song.chartStart||0)?Number(g.song.chartEnd)-Number(g.song.chartStart||0):(g.song.duration||Math.max(5,...g.notes.map(n=>n.t+n.duration+2))));
+ if(g.autoPlay)advanceAutoPlay(g,Math.min(songAudio?.ended?end:t,end));
+ if(t>=end||(g.autoPlay&&songAudio?.ended)){beginEnding();return}
+ if(!g.autoPlay){for(const n of g.notes)missNote(g,n,t);for(const [l,n] of g.held){if(t>=n.t+n.duration){n.done=true;g.score+=500;g.held.delete(l);g.feedback='HOLD OK ✦';g.feedbackAt=t;g.laneFeedback[l]={text:g.feedback,time:t}}}}
 const beat=Math.floor(beatAtTime(g.tempoMap,t));if(beat>g.lastBeat&&t>=0)g.lastBeat=beat;
 draw(g,t);$('#hud-score').textContent=g.score.toLocaleString();raf=requestAnimationFrame(loop)}
 // Rank FX are based on the earned score divided by the entire chart's maximum score.
@@ -1602,8 +1648,8 @@ function finish(){
  const percent=maxScore?Math.min(100,Math.max(0,g.score/maxScore*100)):0;
  const rank=resultRank(percent);
  const result={score:g.score,maxCombo:g.maxCombo,perfect:g.perfect,good:g.good,miss:g.miss,date:new Date().toLocaleDateString('ja-JP'),song:g.song.id,difficulty:g.song.difficulty||'HARD',cleared:!!g.cleared,successRate:g.clearRate||0,scorePercent:percent,rank};
- save.records.push(result);save.records=save.records.slice(-100);persist();
- view(`<section class="panel"><h2>✦ LIVE RESULT ✦</h2><div class="result-clear" id="result-clear"></div><p id="result-song"></p><div class="score-big">${result.score.toLocaleString()}</div><p class="result-rank">RANK <strong>${rank}</strong>　${percent.toFixed(1)}%</p><p>MAX COMBO ${result.maxCombo}</p><div class="bubble">PERFECT ${result.perfect}　GOOD ${result.good}　MISS ${result.miss}</div><div class="actions"><button id="result-next">次へ</button></div></section>`);
+ if(!g.autoPlay){save.records.push(result);save.records=save.records.slice(-100);persist();}
+ view(`<section class="panel"><h2>${g.autoPlay?'✦ AUTO PLAY / 記録なし ✦':'✦ LIVE RESULT ✦'}</h2><div class="result-clear" id="result-clear"></div><p id="result-song"></p><div class="score-big">${result.score.toLocaleString()}</div><p class="result-rank">RANK <strong>${rank}</strong>　${percent.toFixed(1)}%</p><p>MAX COMBO ${result.maxCombo}</p><div class="bubble">PERFECT ${result.perfect}　GOOD ${result.good}　MISS ${result.miss}</div><div class="actions"><button id="result-next">次へ</button></div></section>`);
  $('#result-clear').textContent=result.cleared?'GAME CLEAR':'FAILED';$('#result-clear').classList.toggle('failed',!result.cleared);
  $('#result-song').textContent=g.song.title+' / '+result.difficulty;
  $('#result-next').onclick=musicSelect;

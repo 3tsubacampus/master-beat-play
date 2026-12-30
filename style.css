@@ -1005,3 +1005,11 @@ body:has(.game-shell) ::selection{background:transparent;color:inherit}
  .game-shell #pause-btn{position:absolute;right:5px;top:50%;transform:translateY(-50%);z-index:10;margin:0;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center}
  .game-shell .touch-controls{display:none}
 }
+
+/* Song selection AUTO mode: an explicit, accessible ON/OFF control. */
+.song-screen .song-top-actions{flex-wrap:wrap;justify-content:flex-end}
+.song-screen #song-autoplay{white-space:nowrap;font-variant-numeric:tabular-nums}
+.song-screen #song-autoplay[aria-pressed="true"]{color:#fff;border-color:#ff9cf4;background:#80326e;box-shadow:0 0 10px #ff6bd755}
+@media(max-width:650px){
+ .song-screen #song-autoplay{min-height:34px;padding-inline:6px}
+}
