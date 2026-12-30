@@ -318,7 +318,8 @@ function initSpriteViews(){
  }
 }
 let portraitRaf=0;
-function view(html,{keepTown=false}={}){if(townMotionCache&&(!townMotionCache.complete||townMotionCache.url!==character().sprite||html.includes('class="game-shell"')))townMotionCache=null;resetSpriteView();spriteObserver?.disconnect();cancelAnimationFrame(portraitRaf);if(homeKeyHandler){document.removeEventListener('keydown',homeKeyHandler);homeKeyHandler=null}if(!keepTown)stopTownBgm();stopGame();if(cityState){cancelAnimationFrame(cityState.raf);cityState=null}screen.innerHTML=html;userLabel();initSpriteViews()}
+let officeRoomCleanup=null;
+function view(html,{keepTown=false}={}){officeRoomCleanup?.();officeRoomCleanup=null;if(townMotionCache&&(!townMotionCache.complete||townMotionCache.url!==character().sprite||html.includes('class="game-shell"')))townMotionCache=null;resetSpriteView();spriteObserver?.disconnect();cancelAnimationFrame(portraitRaf);if(homeKeyHandler){document.removeEventListener('keydown',homeKeyHandler);homeKeyHandler=null}if(!keepTown)stopTownBgm();stopGame();if(cityState){cancelAnimationFrame(cityState.raf);cityState=null}screen.innerHTML=html;userLabel();initSpriteViews()}
 function animatePortrait(interactive=false){
  const el=screen.querySelector('.portrait');if(!el)return;const c=character(),anims=c.animations;let motion='idle',started=performance.now(),tapIndex=0;
  el.classList.remove('portrait-animated');el.classList.add('portrait-live');
@@ -374,7 +375,7 @@ function choose(page=null,focusFilter=null){
  const blanks=Array.from({length:size-items.length},()=>'<div class="idol-list-empty" aria-hidden="true"></div>').join('');
  const nav=pages>1?`<button type="button" class="alt" id="idol-prev-page" ${idolListPage===0?'disabled':''} aria-label="前のページ">❮</button><span class="idol-page-count">${idolListPage+1} / ${pages}</span><button type="button" class="alt" id="idol-next-page" ${idolListPage===pages-1?'disabled':''} aria-label="次のページ">❯</button>`:'';
  const filters=IDOL_TYPES.map(type=>`<button type="button" class="alt idol-filter" data-idol-filter="${type}" aria-pressed="${type===idolFilter}">${type}</button>`).join('');
- view(`<section class="panel idol-list-panel"><h2>プレイキャラを選ぼう</h2><div class="idol-filters" role="group" aria-label="アイドルのタイプで絞り込み">${filters}</div><div class="idol-list-grid">${cards}${blanks}</div><div class="idol-list-footer"><div class="idol-page-nav">${nav}<span class="idol-filter-count" aria-live="polite">${indices.length}人</span></div><button class="alt" id="idol-list-back">戻る</button></div></section>`);
+ view(`<section class="panel idol-list-panel"><h2><span class="idol-room-tag">控室</span><span>好きなアイドルを選んでね</span></h2><div class="idol-filters" role="group" aria-label="アイドルのタイプで絞り込み">${filters}</div><div class="idol-list-grid">${cards}${blanks}</div><div class="idol-list-footer"><div class="idol-page-nav">${nav}<span class="idol-filter-count" aria-live="polite">${indices.length}人</span></div><button class="alt" id="idol-list-back">戻る</button></div></section>`);
  const list=screen.querySelector('.idol-list-panel');
  setIdolListCursor(list,null,null);
  // One explicit cursor, never a persistent CSS hover after switching input modes.
@@ -560,7 +561,375 @@ function city(position=null){
  pad.addEventListener('contextmenu',e=>e.preventDefault());
  cityState.raf=requestAnimationFrame(update);
 }
-function office(){view(`<section class="office-screen"><h2 class="office-heading">事務所</h2><div class="panel">${portrait()}<p>現在のアイドル：${character().name}</p><div class="actions"><button id="switch">キャラを変更</button><button class="alt" id="city">街へ戻る</button><button class="alt" id="title">タイトルに戻る</button></div></div></section>`);animatePortrait();$('#switch').onclick=()=>{idolFilter='ALL';choose()};$('#city').onclick=city;$('#title').onclick=title}
+// Recreate the supplied small 765 office reference in the same simple
+// perspective as the producer's home, with no external image dependency.
+function drawOfficeRoom(canvas){
+ const cw=canvas.clientWidth||1000,ch=canvas.clientHeight||640;
+ if(cw<1||ch<1)return;
+ const W=1000,H=W*ch/cw,tall=H>820,ratio=Math.min(2,window.devicePixelRatio||1,2400/cw,1800/ch);
+ canvas.width=Math.max(1,Math.round(cw*ratio));canvas.height=Math.max(1,Math.round(ch*ratio));
+ const c=canvas.getContext('2d');if(!c)return;
+ c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+ const eye=3.12,far=8.4,wallH=4.35,roomX=5.2;
+ // Portrait moves the viewpoint forward for a readable vertical scene;
+ // ultra-wide fields preserve the same proportions instead of stretching.
+ const focal=tall?1240:Math.min(1000,H*1.80);
+ const horizon=tall?H*.205:H*.235;
+ const front=Math.min(-.15,eye*focal/(H-horizon)-6-.26);
+ const P=(x,y,z)=>{const k=focal/(6+z);return [W/2+x*k,horizon+(eye-y)*k]};
+ function poly(points,fill,stroke=null,width=1){
+  c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();
+  if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+ }
+ function line(points,color,width=1){c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+ function face(x0,x1,y0,y1,z,fill,stroke=null,width=.8){poly([P(x0,y0,z),P(x1,y0,z),P(x1,y1,z),P(x0,y1,z)],fill,stroke,width)}
+ function flat(x0,x1,z0,z1,y,fill,stroke=null){poly([P(x0,y,z0),P(x1,y,z0),P(x1,y,z1),P(x0,y,z1)],fill,stroke,.8)}
+ function side(x,z0,z1,y0,y1,fill,stroke=null){poly([P(x,y0,z0),P(x,y0,z1),P(x,y1,z1),P(x,y1,z0)],fill,stroke,.8)}
+ function box(x0,x1,z0,z1,y0,y1,frontColor,top,sideColor,edge='#757d76'){
+  if(x1<=0)side(x1,z0,z1,y0,y1,sideColor,edge);
+  if(x0>=0)side(x0,z0,z1,y0,y1,sideColor,edge);
+  face(x0,x1,y0,y1,z0,frontColor,edge);flat(x0,x1,z0,z1,y1,top,edge);
+ }
+ function shadow(x0,x1,z0,z1){flat(x0-.13,x1+.13,z0-.17,z1+.08,.009,'#493e3728')}
+ function dot(x,y,z,r,fill,stroke=null){const pt=P(x,y,z);c.beginPath();c.arc(...pt,r,0,2*Math.PI);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=.9;c.stroke()}}
+ function label(text,x,y,z,size=15,color='#314653',align='center'){
+  const at=P(x,y,z);c.font='700 '+(size*Math.min(1,focal/1000))+'px "Noto Sans CJK JP", system-ui, sans-serif';c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.fillText(text,at[0],at[1]);
+ }
+ function gradient(y0,y1,top,bottom){const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,top);g.addColorStop(1,bottom);return g}
+ // A gray-green office wall, brown floor tiles and white ceiling.
+ c.fillStyle='#d7d7cc';c.fillRect(0,0,W,H);
+ face(-roomX,roomX,0,wallH,far,gradient(0,H*.62,'#e6e7dc','#cbd0c1'));
+ side(-roomX,front,far,0,wallH,gradient(0,H,'#d6d8cb','#b9c2b5'));side(roomX,front,far,0,wallH,gradient(0,H,'#c8d0c2','#aab7ab'));
+ flat(-roomX,roomX,front,far,wallH,'#e9e9e1');
+ for(let x=-roomX+.05;x<roomX;x+=1.7)line([P(x,wallH,front),P(x,wallH,far)],'#bdc3bb',1);
+ for(let z=front+.7;z<far;z+=1.8)line([P(-roomX,wallH,z),P(roomX,wallH,z)],'#c4c8c0',1);
+ // The narrow fluorescent lights in the reference, inset in the ceiling.
+ for(const x of [-2.95,1.25]){
+  flat(x,x+1.60,3.7,4.03,wallH-.014,'#8b9894','#8b9894');
+  flat(x+.05,x+1.55,3.73,4.00,wallH-.024,'#f7f9ed');
+  line([P(x+.10,wallH-.029,3.79),P(x+1.50,wallH-.029,3.79)],'#fff',2);
+ }
+ flat(-roomX,roomX,front,far,0,gradient(H*.45,H,'#ac795b','#a0694a'));
+ const gridZ=front-Math.floor(front);
+ for(let x=-roomX+.05;x<=roomX;x+=.93)line([P(x,.002,front),P(x,.002,far)],'#d6b49b',1.1);
+ for(let z=front+gridZ;z<far;z+=.93)line([P(-roomX,.003,z),P(roomX,.003,z)],'#ddbea4',1.05);
+ // Baseboards and teal-green posts help frame the functional interior.
+ face(-roomX,roomX,0,.12,far-.015,'#7f8f83');
+ side(-roomX,front,far,0,.12,'#77877c');side(roomX,front,far,0,.12,'#6e7e74');
+ box(.28,.48,far-.28,far,0,wallH,'#86a7a2','#b8cfc7','#6a918e','#78938d');
+
+ // Broad rear windows, frosted city light and partially closed white blinds.
+ face(-4.83,.22,1.36,3.52,far-.025,'#829b9b','#75908e',1.3);
+ face(-4.73,.12,1.44,3.44,far-.04,'#dce7e3');
+ face(-4.68,.07,1.49,3.39,far-.05,gradient(H*.08,H*.55,'#e6f7f6','#b5d3d7'));
+ // Soft city silhouettes, not a detailed exterior scene.
+ const city=[[-4.65,-4.02,2.08],[-4,-3.62,2.42],[-3.55,-2.95,2.2],[-2.87,-2.26,2.64],[-2.16,-1.65,2.09],[-1.55,-.9,2.36],[-.82,-.25,2.14]];
+ for(const [a,b,h] of city){face(a,b,1.5,h,far-.06,'#a6c9cc66');for(let y=1.66;y<h-.12;y+=.18)face(a+.08,b-.08,y,y+.045,far-.064,'#dfedef66')}
+ // Aluminum mullions, pale blind slats, cords and sill.
+ for(const x of [-4.73,-3.55,-2.37,-1.19,.05])face(x,x+.055,1.42,3.46,far-.075,'#7f999b');
+ face(-4.74,.11,2.42,2.49,far-.078,'#8fa7a5');
+ for(let i=0;i<23;i++){const y=1.51+i*.081;face(-1.13,.05,y,y+.069,far-.09,i%2?'#e6ebe5':'#d5dfd9');line([P(-1.13,y,far-.095),P(.05,y,far-.095)],'#b6c8c3',.75)}
+ for(let i=0;i<8;i++){const y=2.81+i*.073;face(-4.65,-1.20,y,y+.055,far-.09,'#e5eae0');line([P(-4.65,y,far-.095),P(-1.20,y,far-.095)],'#c3d0c7',.65)}
+ line([P(-.57,3.31,far-.105),P(-.57,2.0,far-.105)],'#b0bfb7',1.1);
+ dot(-.57,1.99,far-.108,2.1,'#aaa9a0');
+ box(-4.88,.24,far-.32,far-.055,1.31,1.44,'#aab9b2','#edf1e5','#819d95');
+
+ // Yellow tape signage is applied on the glass facing the street.
+ // From INSIDE, reverse the full 765 graphic, including each stroke.
+ const tapeCenter=P(-3.18,2.91,far-.105),tapeScale=focal/(6+far-.105);
+ c.save();c.translate(...tapeCenter);c.scale(-tapeScale,tapeScale);
+ const digits=[[[0,0],[.55,0],[.18,.74]],[[.52,0],[.08,0],[.02,.38],[.02,.74],[.53,.74],[.53,.38],[.02,.38]],[[.55,0],[.02,0],[.02,.36],[.53,.36],[.53,.74],[.02,.74]]];
+ for(let d=0;d<3;d++){
+  const pts=digits[d].map(([x,y])=>[x-1.03+d*.76,y-.37]);
+  c.lineCap='square';c.lineJoin='miter';c.strokeStyle='#d8b63ccf';c.lineWidth=.095;
+  for(let j=1;j<pts.length;j++){c.beginPath();c.moveTo(...pts[j-1]);c.lineTo(...pts[j]);c.stroke()}
+ }
+ c.restore();
+  // Small older wall-mounted air conditioning unit above the window.
+ box(-1.82,-.44,far-.26,far-.03,3.60,3.91,'#d6ded5','#f0f2e7','#a4b7ae','#a5b6ac');
+ face(-1.73,-.53,3.64,3.74,far-.275,'#b3c4ba');
+ for(let y=3.65;y<3.735;y+=.024)line([P(-1.70,y,far-.28),P(-.56,y,far-.28)],'#82988f',.7);
+ dot(-.55,3.84,far-.28,1.3,'#78988b');
+ // Discreet office plaque, analog clock, and paper schedule board.
+ face(-.28,1.63,3.64,4.12,far-.12,'#7d8d83','#6a796e');
+ face(-.20,1.55,3.71,4.04,far-.13,'#eaece1');
+ label('765 PRODUCTION',.67,3.90,far-.14,12,'#315862');
+ label('OFFICE',.67,3.76,far-.14,7,'#738d88');
+ const cp=P(4.44,3.70,far-.1);c.fillStyle='#7a867d';c.beginPath();c.arc(...cp,18,0,2*Math.PI);c.fill();c.fillStyle='#edf0e5';c.beginPath();c.arc(...cp,15,0,2*Math.PI);c.fill();
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;line([[cp[0]+12*Math.sin(a),cp[1]+12*Math.cos(a)],[cp[0]+14*Math.sin(a),cp[1]+14*Math.cos(a)]],'#71837a',1)}
+ line([cp,[cp[0]-5,cp[1]-7]],'#465952',2);line([cp,[cp[0]+9,cp[1]-3]],'#465952',1.5);
+ // Whiteboard showing a compact hand-written weekly calendar, not a new feature.
+ face(.57,1.67,1.75,3.28,far-.095,'#82978e','#6c837b');
+ face(.63,1.61,1.84,3.19,far-.105,'#f0f1e7');
+ label('予定表',1.12,3.02,far-.11,11,'#627d75');
+ for(let y=2.04;y<2.91;y+=.17)line([P(.68,y,far-.12),P(1.56,y,far-.12)],'#bfcbc2',.65);
+ for(let x=.68;x<1.57;x+=.176)line([P(x,1.96,far-.12),P(x,2.9,far-.12)],'#bfcbc2',.65);
+ for(const [x,y,col] of [[.76,2.73,'#91b5c8'],[1.12,2.56,'#b1c6a0'],[1.30,2.39,'#dea989'],[.94,2.22,'#e1ce88'],[1.30,2.05,'#91b5c8']])face(x,x+.10,y,y+.075,far-.125,col);
+
+ // Packed gray-green file shelves. Repeating real shelf dimensions and
+ // varied ring binders give the slightly crowded 765 office feeling.
+ const fileColors=['#e4e7df','#d4e6e1','#ece5c4','#557a9c','#f2f0e7','#6c9995','#a1b6c3','#597866','#bc9b70','#d0e0d9','#465d77','#e4e9e1'];
+ function binder(x0,x1,y0,y1,z,i){
+  const col=fileColors[(i+36)%fileColors.length],isBlue=i%3===0||i%5===0;
+  box(x0,x1,z,z+.28,y0,y1,col,'#e1e4dc','#59716a','#7b9288');
+  face(x0+.025,x1-.025,y1-.19,y1-.055,z-.007,isBlue?'#365e8a':'#f5f2de');
+  face(x0+.026,x1-.026,y0+.10,y0+.24,z-.008,isBlue?'#cce1e7':'#91aaa4');
+  if((x1-x0)>.10)dot((x0+x1)/2,y0+.07,z-.01,1.1,'#69726b');
+ }
+ function shelf(x0,x1,z0,z1,yTop,levels,index,closedBottom=false){
+  shadow(x0,x1,z0,z1);
+  box(x0,x1,z0,z1,.045,yTop,'#98aa9e','#d6ded1','#758b80','#60796e');
+  const lower=closedBottom?.83:.16,top=yTop-.13,step=(top-lower)/levels;
+  for(let k=0;k<levels;k++){
+   const y=lower+k*step,hh=step-.075;
+   const mid=(x0+x1)/2;
+   box(x0+.02,x1-.02,z0-.035,z1,y,y+.048,'#b4c3b6','#d8ded4','#8d9f94');
+   for(const [a,b,j] of [[x0+.10,mid-.05,0],[mid+.05,x1-.10,1]]){
+    face(a,b,y+.045,y+hh,z0-.002,'#647a70');
+    let x=a+.04,n=0;
+    while(x<b-.12){
+     const bw=Math.min(.10+((n+k+index+j)%3)*.033,b-.035-x);
+     if(bw<.055)break;
+     const bh=hh-.095-((n+k)%4===0?.075:0);
+     binder(x,x+bw,y+.07,y+bh,z0-.015,(n+k*3+j*5+index));
+     x+=bw+.014;n++;
+    }
+   }
+   face(mid-.026,mid+.026,y,y+step,z0-.055,'#c3cec1');
+  }
+  if(closedBottom){
+   for(const [a,b] of [[x0+.08,(x0+x1)/2-.025],[(x0+x1)/2+.025,x1-.08]]){
+    face(a,b,.12,.78,z0-.04,'#c1cbc0','#859b8e');line([P((a+b)/2,.57,z0-.055),P((a+b)/2,.65,z0-.055)],'#637970',2.5);
+   }
+  }
+  face(x0,x0+.078,.045,yTop,z0-.06,'#8aa095');face(x1-.078,x1,.045,yTop,z0-.06,'#8aa095');
+  box(x0-.025,x1+.025,z0-.04,z1,yTop-.04,yTop+.055,'#aebeb1','#e3e8dc','#849b8e');
+ }
+ // Rear cabinet with two main bays and stacked stationery/storage trays.
+ shelf(1.81,3.52,7.35,8.14,3.04,3,1,true);
+ for(const [a,b,z,col] of [[1.95,2.40,7.56,'#bcab83'],[2.48,2.98,7.46,'#7a8ea3'],[3.03,3.47,7.57,'#a1afa6']]){
+  box(a,b,z,z+.40,3.09,3.34,col,'#e5e2ce','#73897d');
+  face(a+.07,b-.07,3.12,3.18,z-.006,'#f2f0db');
+ }
+ // Entrance door in the visible rear-right bay; no furniture blocks its face.
+ box(3.68,4.96,far-.23,far-.01,.015,2.99,'#66766d','#aebcb0','#53635d');
+ face(3.77,4.87,.085,2.90,far-.245,'#b5bdae','#465f58',1.3);
+ face(3.83,4.81,1.47,2.75,far-.257,'#91b0b4','#617f81',1.3);
+ for(let y=1.53;y<2.73;y+=.11)line([P(3.85,y,far-.264),P(4.79,y,far-.264)],'#c5d7d3',.8);
+ face(3.86,4.78,.19,1.28,far-.257,'#a6b2a3','#8a9b90');
+ face(3.94,4.69,2.99,3.28,far-.27,'#527b70','#315e55');
+ label('EXIT',4.315,3.13,far-.28,11,'#f4f5de');
+ dot(4.71,1.30,far-.28,3.2,'#555b50');
+ // Filing drawer unit on the far side, low enough to show board and clock.
+ box(.64,1.54,7.52,8.07,0,.96,'#a6b5ac','#e1e6dd','#81978f');
+ for(let i=0;i<3;i++){const y=.10+i*.27;face(.71,1.47,y,y+.22,7.49,'#c4d0c4','#8da198');line([P(.96,y+.13,7.48),P(1.21,y+.13,7.48)],'#778c83',2.4)}
+ // Two white desks, blue office chairs, PC monitors and paper clutter.
+ const deskShift=tall?.08:0;
+ function desk(x0,x1,z0,z1,variant){
+  shadow(x0,x1,z0,z1);
+  for(const x of [x0+.09,x1-.19])for(const z of [z0+.07,z1-.18])box(x,x+.10,z,z+.10,0,.86,'#899995','#e5e9e0','#657c77');
+  const d0=x1-.75,d1=x1-.08;
+  box(d0,d1,z0+.075,z1-.12,.035,.84,'#d0d6cc','#f3f4ea','#a4b2aa');
+  for(let i=0;i<3;i++){const y=.095+i*.225;face(d0+.055,d1-.055,y,y+.19,z0+.052,'#e2e8db','#a2b4aa');line([P(d0+.19,y+.125,z0+.04),P(d1-.18,y+.125,z0+.04)],'#8ca095',2.7)}
+  box(x0-.035,x1+.035,z0-.035,z1+.03,.83,.97,'#dbdfd1','#fafaf1','#aabdb4');
+  // Dark monitor frame, pedestal, keyboard and a small blue-gray desktop.
+  const mx=x0+.26,mw=Math.min(1.39,x1-x0-.50),mz=z1-.54;
+  box(mx+.43,mx+mw-.36,mz-.17,mz+.19,.97,1.02,'#454e50','#6e7b7c','#303d3f');
+  box(mx+mw*.45,mx+mw*.55,mz,mz+.12,1.02,1.30,'#4b5658','#85908c','#344244');
+  box(mx,mx+mw,mz-.05,mz+.12,1.25,2.13,'#343f44','#758487','#253337');
+  face(mx+.075,mx+mw-.075,1.33,2.06,mz-.061,gradient(H*.20,H*.58,'#1b303c','#3e5360'));
+  face(mx+.115,mx+mw-.11,1.40,1.93,mz-.068,variant?'#2b4453':'#456a7b');
+  if(!variant){
+   for(let i=0;i<4;i++)face(mx+.18,mx+.76+(i%2)*.25,1.45+i*.10,1.48+i*.10,mz-.073,'#9fcbd2');
+   face(mx+.125,mx+mw-.12,1.39,1.435,mz-.076,'#364f65');
+  }
+  for(const [x,y,col] of [[mx+.11,2.02,'#7bc3c6'],[mx+mw-.15,1.93,'#e9d180'],[mx+mw-.13,1.44,'#e19c97']])face(x,x+.14,y-.12,y+.02,mz-.081,col);
+  const kbz=z0+.20;
+  box(mx+.04,mx+mw-.03,kbz,kbz+.27,.97,1.019,'#465457','#6b7b7d','#324448');
+  for(let x=mx+.12;x<mx+mw-.09;x+=.095)line([P(x,1.023,kbz+.035),P(x,1.023,kbz+.235)],'#36474a',.8);
+  box(mx+mw+.09,mx+mw+.28,kbz+.03,kbz+.24,.97,1.045,'#425156','#7c8888','#2f3f42');
+  // File rack, printed paperwork, mug and desktop stationery.
+  const px=x1-.68;
+  for(let i=0;i<3;i++)box(px,px+.49,z0+.18+i*.016,z0+.61,.976+i*.027,1.001+i*.027,'#d6dbd1','#f9faf0','#9caea4');
+  for(let i=0;i<3;i++)line([P(px+.09,1.056,z0+.24+i*.09),P(px+.39,1.056,z0+.24+i*.09)],'#a1b1aa',.8);
+  if(x1-x0>2.4){
+   for(let i=0;i<4;i++)binder(x1-.70+i*.14,x1-.58+i*.14,1.0,1.56,z1-.47,i+4);
+  }
+  box(x0+.04,x0+.23,z0+.29,z0+.48,.97,1.21,'#f0e7ce','#f8f5e3','#bfc1aa');
+  dot(x0+.135,1.215,z0+.385,5.1,'#806e55','#c1c1aa');
+ }
+ function chair(x,z){
+  const b=.54;
+  shadow(x-b,x+b,z-.42,z+.42);
+  const hub=P(x,.21,z);
+  for(const [dx,dz] of [[-.55,.10],[.55,.10],[-.37,-.36],[.37,-.36],[0,.53]]){
+   line([hub,P(x+dx,.10,z+dz)],'#4e6463',3.3);dot(x+dx,.055,z+dz,3.2,'#5a6764');
+  }
+  box(x-.065,x+.065,z-.065,z+.065,.21,.58,'#7a9290','#c4d2c7','#506b6a');
+  box(x-b,x+b,z-.38,z+.45,.55,.73,'#326d91','#608eb0','#2c5977','#416e83');
+  // The backrest faces the viewer, as in the blue-chair reference.
+  box(x-.40,x+.40,z-.37,z-.18,.74,1.39,'#31678a','#75a7be','#28516d','#3e687b');
+  face(x-.31,x+.31,.88,1.29,z-.392,'#668da4','#48718b',1.1);
+  face(x-.20,x+.20,1.00,1.13,z-.399,'#547c93');
+  for(const dx of [-.55,.49])box(x+dx,x+dx+.075,z-.06,z+.35,.68,.93,'#536970','#95a4a3','#405257');
+ }
+ // Desk-area blue carpet squares (second reference), with the old terracotta
+ // tile floor retained around the seating and entrance.
+ flat(-3.25,2.73,4.15,7.17,.02,'#607e934b');
+ for(let z=4.4;z<7.16;z+=.90)line([P(-3.25,.023,z),P(2.73,.023,z)],'#8b9c9e5e',1.0);
+ desk(-3.15,.12,5.75+deskShift,7.09+deskShift,false);
+ desk(.43,2.65,5.79+deskShift,6.95+deskShift,true);
+ chair(-1.61,4.92+deskShift);chair(1.43,4.92+deskShift);
+ // Paper cartons with tape seams and printed handling marks.
+ function carton(x0,x1,z0,z1,y0,y1){
+  box(x0,x1,z0,z1,y0,y1,'#b49666','#d2b88c','#95794f','#9b8259');
+  const m=(x0+x1)/2;
+  flat(m-.10,m+.10,z0,z1,y1+.005,'#decb9e');
+  face(m-.10,m+.10,y1-.18,y1,z0-.009,'#d5bd8d');
+  line([P(m,y0+.055,z0-.007),P(m,y1-.2,z0-.007)],'#a98d62',.9);
+  const p=P(x0+.17,y0+.17,z0-.011);c.strokeStyle='#766e57';c.lineWidth=.8;c.strokeRect(p[0]-5,p[1]-4,11,8);
+  line([[p[0]-2,p[1]+2],[p[0]-2,p[1]-2]],'#766e57',1);
+  line([[p[0]+2,p[1]+2],[p[0]+2,p[1]-2]],'#766e57',1);
+ }
+ const boxZ=tall?3.47:3.68;
+ shadow(.30,1.56,boxZ,boxZ+.91);
+ carton(.37,1.38,boxZ,boxZ+.86,.015,.66);carton(.46,1.29,boxZ+.05,boxZ+.80,.67,1.22);
+ carton(-.23,.34,boxZ+.20,boxZ+.84,.015,.46);
+
+ // The low green-gray bookcase divider near the entry, a portable clothing
+ // rack and a few wooden hangers (old office reference).
+ const pz=tall?3.30:3.44;
+ shelf(-4.88,-3.30,pz,pz+.74,1.90,3,6,false);
+ // Frosted half-partition rising above the crowded low bookshelf.
+ face(-4.80,-3.36,1.92,2.77,pz+.58,'#8ba5a0','#658a85');
+ face(-4.71,-3.45,2.00,2.68,pz+.565,'#e1eae2');
+ const charm=P(-3.53,2.06,pz+.16),charmR=focal/(6+pz+.16)*.16;
+ c.fillStyle='#b74f36';c.beginPath();c.ellipse(charm[0],charm[1],charmR*.94,charmR*1.08,0,0,Math.PI*2);c.fill();
+ c.fillStyle='#e7d7b5';c.beginPath();c.ellipse(charm[0],charm[1]-charmR*.15,charmR*.70,charmR*.53,0,0,Math.PI*2);c.fill();
+ c.fillStyle='#57413a';for(const dx of [-.25,.25]){c.beginPath();c.arc(charm[0]+dx*charmR,charm[1]-charmR*.21,charmR*.11,0,2*Math.PI);c.fill()}
+ line([[charm[0]-charmR*.25,charm[1]+charmR*.12],[charm[0]+charmR*.25,charm[1]+charmR*.12]],'#684c39',1);
+ const rackZ=tall?4.15:4.04,rx=-2.82;
+ for(const dx of [0,.99]){
+  box(rx+dx-.04,rx+dx+.04,rackZ-.04,rackZ+.04,.15,2.60,'#8ca09e','#d9e3d9','#677d7a');
+  box(rx+dx-.04,rx+dx+.04,rackZ-.38,rackZ+.38,.08,.15,'#859a96','#d6ded5','#637c76');
+  for(const z of [rackZ-.30,rackZ+.30])dot(rx+dx,.045,z,3.0,'#445b58');
+ }
+ line([P(rx,2.62,rackZ),P(rx+.99,2.62,rackZ)],'#8ca29e',4.1);
+ for(let j=0;j<3;j++){
+  const x=rx+.20+j*.29,z=rackZ-.012;
+  line([P(x,2.60,z),P(x+.04,2.52,z),P(x,2.45,z)],'#627b78',1.25);
+  poly([P(x,2.45,z),P(x-.20,2.19,z),P(x+.20,2.19,z)],null,'#b0895e',2.25);
+ }
+ // Vintage moss-green waiting sofa with light cushions and dark wooden arms.
+ const sz=tall?2.47:3.20,sx0=tall?1.63:2.01,sx1=tall?3.87:4.54,depth=1.18;
+ shadow(sx0,sx1,sz,sz+depth);
+ for(const x of [sx0+.13,sx1-.25])for(const z of [sz+.13,sz+depth-.18])box(x,x+.12,z,z+.09,0,.27,'#705d46','#ab9371','#4f4d3c');
+ box(sx0+.07,sx1-.07,sz,sz+depth,.25,.53,'#607346','#758758','#425337','#52623c');
+ box(sx0+.17,sx1-.17,sz+.08,sz+depth-.11,.53,.73,'#778a50','#9ea96c','#5a713d','#607646');
+ // Seat cushion seams.
+ line([P((sx0+sx1)/2,.735,sz+.13),P((sx0+sx1)/2,.735,sz+depth-.16)],'#5e7442',1.3);
+ box(sx0+.10,sx1-.10,sz+depth-.31,sz+depth,.73,1.65,'#6f8150','#a2ad72','#53643e','#586d45');
+ for(const dx of [0,1]){
+  const x=sx0+.10+dx*(sx1-sx0-.20);
+  box(dx?x-.19:x-.04,dx?x+.04:x+.19,sz,sz+depth,.53,1.01,'#594d39','#8d7d5b','#493c2d','#584b36');
+  box(dx?x-.23:x-.07,dx?x+.07:x+.23,sz-.045,sz+depth+.035,1.00,1.085,'#c0b6a0','#e2d9c2','#9b9079','#8b826e');
+ }
+ // Soft pale cushions resting against the upholstered back.
+ const sm=(sx0+sx1)/2;
+ for(const [a,b,off] of [[sx0+.30,sm-.06,.03],[sm+.06,sx1-.31,.09]]){
+  poly([P(a,.82,sz+depth-.38),P(b,.79,sz+depth-.38),P(b-.05,1.38+off,sz+depth-.43),P(a+.06,1.42+off,sz+depth-.43)],'#dddcc0','#a4a886',1.1);
+  line([P(a+.04,.87,sz+depth-.41),P(a+.08,1.35+off,sz+depth-.46)],'#efecd2',1.15);
+ }
+ // A narrow low table and scattered magazines in front of the waiting sofa.
+ const tz=tall?1.35:2.42,tx0=tall?1.60:1.91,tx1=tall?3.35:3.86;
+ shadow(tx0,tx1,tz,tz+.82);
+ for(const x of [tx0+.09,tx1-.17])for(const z of [tz+.09,tz+.69])box(x,x+.08,z,z+.08,0,.47,'#6f827a','#b7c0af','#4f645c');
+ box(tx0,tx1,tz,tz+.82,.47,.59,'#b9b8a2','#e5e5d3','#919e88');
+ for(let i=0;i<3;i++)box(tx0+.18+i*.026,tx0+.74+i*.026,tz+.25,tz+.62,.60+i*.021,.621+i*.021,i%2?'#a09e8b':'#c6be9c',i===2?'#6f9294':'#dcd6c2','#82978b');
+ if(tx1-tx0>1.3){box(tx1-.38,tx1-.16,tz+.26,tz+.49,.59,.81,'#e5ddc7','#f8f4de','#b9b2a0');dot(tx1-.27,.82,tz+.375,4.8,'#806e57','#c9c8b0')}
+ // Fixed floor-depth walking band in front of every piece of furniture.
+ const footY=H*(tall?.87:.94),iz=eye*focal/(footY-horizon)-6;
+ const ih=Math.min((tall?1.80:2.20)*focal/(6+iz),W*.46*624/576,H*.49),iw=ih*576/624;
+ const left=Math.max(iw*.52+8,P(-roomX+.38,0,iz)[0]),right=Math.min(W-iw*.52-8,P(roomX-.38,0,iz)[0]);
+ const point=(a)=>({x:a[0],y:a[1]});
+ return {width:W,height:H,idol:{x:(left+right)/2,y:footY,width:iw,height:ih,left,right,depth:iz},hotspots:{
+  switch:point(P(-2.14,2.20,6.45+deskShift)),
+  title:point(P(.67,3.90,far-.14)),
+  city:point(P(4.30,1.86,far-.26))
+ }};
+}
+function office(){
+ const c=character(),priorSheet=activeSheet?.url===c.sprite?activeSheet.promise:null;
+ view(`<section class="office-screen office-room" aria-label="765プロダクションの事務所">
+  <div class="office-room-bar"><div class="office-room-brand"><span>765 PRODUCTION</span><h2>事務所</h2></div>
+   <div class="office-room-current"><span>現在のアイドル</span><strong id="office-idol-name"></strong></div></div>
+  <div class="office-room-scene"><canvas id="office-room-art" aria-hidden="true"></canvas><div class="office-walk-shadow" aria-hidden="true"></div>${portrait('office-idol')}
+   <button class="office-hotspot" id="switch" type="button" aria-label="パソコン：キャラを変更"><span>キャラを変更</span></button>
+   <button class="office-hotspot" id="title" type="button" aria-label="事務所の看板：タイトルに戻る"><span>タイトルに戻る</span></button>
+   <button class="office-hotspot" id="city" type="button" aria-label="事務所の入口：街へ戻る"><span>街へ戻る</span></button>
+  </div>
+  <div class="office-walk-controls" role="group" aria-label="左右の移動"><button type="button" data-walk="left" aria-label="左へ移動">◀</button><span id="office-walk-hint" role="status">モーション読み込み中…</span><button type="button" data-walk="right" aria-label="右へ移動">▶</button></div>
+ </section>`);
+ const scene=screen.querySelector('.office-room-scene'),canvas=$('#office-room-art'),idol=scene.querySelector('.office-idol'),shadow=scene.querySelector('.office-walk-shadow');
+ const ids=['switch','title','city'],actions=[()=>{idolFilter='ALL';choose()},title,city],buttons=ids.map(id=>$('#'+id)),walkButtons=[...screen.querySelectorAll('[data-walk]')],hint=$('#office-walk-hint');
+ $('#office-idol-name').textContent=c.name;
+ let layout=null,x=.5,raf=0,last=performance.now(),motion=null,running='',since=last,focus=-1,disposed=false,readyText='';
+ const keys=new Set(),pointers=new Map(),listeners=[];
+ function on(target,event,fn,options){target.addEventListener(event,fn,options);listeners.push(()=>target.removeEventListener(event,fn,options))}
+ function moveTo(){
+  if(!layout)return;
+  const a=layout.idol,W=layout.width,H=layout.height,px=a.left+(a.right-a.left)*x;
+  idol.style.left=shadow.style.left=px/W*100+'%';idol.style.top=a.y/H*100+'%';idol.style.width=a.width/W*100+'%';
+  shadow.style.top=(a.y-a.height*.025)/H*100+'%';shadow.style.width=a.width*.56/W*100+'%';shadow.style.height=a.height*.07/H*100+'%';
+ }
+ function repaint(){
+  if(disposed||!canvas.isConnected||!canvas.clientWidth||!canvas.clientHeight)return;
+  layout=drawOfficeRoom(canvas);if(!layout)return;moveTo();
+  // Keep all object controls within the safe scene and separated horizontally.
+  const sw=canvas.clientWidth,sh=canvas.clientHeight;
+  buttons.forEach((b,i)=>{const p=layout.hotspots[ids[i]],hw=Math.min(72,sw/6-4);b.style.left=Math.max(hw,Math.min(sw-hw,p.x/layout.width*sw))+'px';b.style.top=Math.max(24,Math.min(sh-24,p.y/layout.height*sh))+'px';});
+ }
+ repaint();
+ const observer=typeof ResizeObserver==='function'?new ResizeObserver(repaint):null;
+ if(observer)observer.observe(scene);else on(window,'resize',repaint);
+ motion=prepareTownMotion(c,idol,priorSheet);
+ function clear(){keys.clear();pointers.clear();running='';since=performance.now()}
+ function select(i){focus=(i+ids.length)%ids.length;buttons.forEach((b,j)=>b.classList.toggle('room-focused',focus===j));buttons[focus].focus({preventScroll:true})}
+ buttons.forEach((b,i)=>{b.onclick=()=>actions[i]();on(b,'focus',()=>{focus=i;buttons.forEach((el,j)=>el.classList.toggle('room-focused',i===j))})});
+ const dir=k=>k==='a'||k==='arrowleft'?'left':k==='d'||k==='arrowright'?'right':null;
+ on(document,'keydown',e=>{
+  if(disposed||e.altKey||e.ctrlKey||e.metaKey||menuTextEntry(e))return;
+  const k=e.key.toLowerCase(),d=dir(k);
+  if(d){e.preventDefault();e.stopImmediatePropagation();keys.add(k)}
+  else if(['j','k','l'].includes(k)){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(k==='l'){if(focus>=0)actions[focus]();else select(0)}else select(focus<0?0:focus+(k==='j'?-1:1))}
+ },true);
+ on(document,'keyup',e=>{const d=dir(e.key.toLowerCase());if(d)keys.delete(e.key.toLowerCase())},true);
+ on(window,'blur',clear);on(document,'visibilitychange',()=>{if(document.hidden)clear()});
+ for(const b of walkButtons){
+  on(b,'pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,b.dataset.walk)});
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])on(b,event,e=>pointers.delete(e.pointerId));
+  on(b,'contextmenu',e=>e.preventDefault());
+ }
+ function frame(t){
+  if(disposed||!idol.isConnected)return;
+  const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
+  const [w,h]=townFrameSize(idol);
+  if(!motion||motion.w!==w||motion.h!==h||(motion.failed&&t>=motion.retryAt))motion=prepareTownMotion(c,idol);
+  const held=d=>[...keys].some(k=>dir(k)===d)||[...pointers.values()].includes(d),dx=Number(held('right'))-Number(held('left'));
+  const next=layout&&motion.runReady&&((dx>0&&x<1)||(dx<0&&x>0))?(dx<0?'left':'right'):'';
+  if(next!==running){running=next;since=t}
+  const a=c.animations[running||'idle'],col=(a.start||0)+Math.floor(Math.max(0,t-since)*a.fps/1000)%a.count;
+  // Position advances only after the matching run frame was painted.
+  const painted=renderTownFrame(idol,motion,a.row,col);
+  if(painted&&running){const span=(layout.idol.right-layout.idol.left)/layout.width*canvas.clientWidth;
+   if(span>0)x=Math.max(0,Math.min(1,x+dx*Math.min(canvas.clientWidth,canvas.clientHeight)*.48*dt/span));moveTo();}
+  const status=motion.runReady?'A・D / ←・→　移動　J・K / L 選択・決定':motion.failed?'モーション再読み込み中…':'モーション読み込み中…';
+  if(status!==readyText){hint.textContent=status;readyText=status}
+  raf=requestAnimationFrame(frame);
+ }
+ raf=requestAnimationFrame(frame);
+ officeRoomCleanup=()=>{disposed=true;clear();cancelAnimationFrame(raf);observer?.disconnect();listeners.forEach(remove=>remove())};
+}
 // A single perspective drawing: all furniture shares the same floor, wall and vanishing point.
 function drawProducerRoom(canvas){
  const c=canvas.getContext('2d'),W=1000,H=640;

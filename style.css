@@ -1027,3 +1027,91 @@ body:has(.game-shell) ::selection{background:transparent;color:inherit}
  .game-shell .board canvas{display:block;width:100%;height:100%}
  .game-shell .touch-controls{display:none}
 }
+
+/* 765 office: hand-built perspective to match the producer's home, with
+   a real idle sprite and the original three accessible controls. */
+main#screen:has(.office-room){padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;background:#d7dbcf}
+.office-screen.office-room{width:100%;height:100%;max-width:none;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:stretch;justify-content:stretch;padding:0;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,#e4e8dc,#c9d0c3);color:#304b46}
+.office-room-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:7px clamp(12px,3vw,28px);border-bottom:1px solid #99afa1;background:#e9eee3;color:#294b48;box-shadow:0 2px 5px #43584b25;z-index:2}
+.office-room-brand{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.1}
+.office-room-brand>span{font:800 clamp(9px,1.4vw,13px)/1.1 system-ui,-apple-system,sans-serif;letter-spacing:.16em;color:#587e73;white-space:nowrap}
+.office-room-brand h2{padding:0;margin:3px 0 0;font:900 clamp(19px,3vw,27px)/1.05 system-ui,-apple-system,sans-serif;letter-spacing:.06em;color:#314f4b;text-shadow:none}
+.office-room-current{display:flex;flex-direction:column;align-items:flex-end;min-width:0;max-width:55%;gap:2px;line-height:1.2;text-align:right}
+.office-room-current>span{font-size:clamp(10px,1.6vw,13px);font-weight:700;color:#597970}
+.office-room-current>strong{font-size:clamp(14px,2.3vw,19px);font-weight:850;overflow-wrap:anywhere;color:#2c514a}
+.office-room-scene{position:relative;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;background:#bdc8b9;isolation:isolate}
+.office-room-scene>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.office-room-scene>.portrait.office-idol{position:absolute;left:45%;top:83%;width:20%;height:auto;aspect-ratio:576/624;min-height:0;max-height:none;max-width:none;display:block;margin:0;transform:translate(-50%,-100%);background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 2px 1px #4c463329);pointer-events:none;z-index:1}
+ 
+.office-walk-shadow{position:absolute;background:#44382b38;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:0}
+.office-hotspot{position:absolute;display:flex;align-items:center;justify-content:center;min-height:44px;width:max-content;max-width:min(144px,30%);padding:6px 8px;border-radius:6px;border:0;color:#fff9ed;background:transparent;box-shadow:none;font:750 clamp(10px,1.7vw,14px)/1.1 system-ui,sans-serif;transform:translate(-50%,-50%);white-space:normal;text-align:center;overflow-wrap:anywhere;touch-action:manipulation;z-index:3}
+.office-hotspot span{display:block;padding:5px 6px;border-radius:5px;background:#493d35e8;box-shadow:0 1px 3px #3d302e55;pointer-events:none}
+.office-hotspot:hover,.office-hotspot:focus-visible,.office-hotspot.room-focused{outline:3px solid #ffe071;outline-offset:2px;color:#fff;background:transparent;box-shadow:none;transform:translate(-50%,-50%)}
+.office-walk-controls{display:grid;grid-template-columns:clamp(54px,15vw,100px) 1fr clamp(54px,15vw,100px);align-items:center;gap:8px;padding:6px 10px;background:#e5e9de;border-top:1px solid #9aae9f;z-index:2}
+.office-walk-controls button{min-height:48px;padding:4px;border:1px solid #718f82;border-radius:7px;background:#427365;color:white;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 2px 0 #244d42}
+.office-walk-controls button:active{transform:none;background:#2d5a4d}
+.office-walk-controls span{color:#36564b;font:700 clamp(10px,1.3vw,13px)/1.2 system-ui,sans-serif;text-align:center}
+@media (orientation:portrait) and (max-width:500px){.office-room-bar{min-height:52px;padding:7px 12px}}
+@media (orientation:landscape) and (max-height:600px){
+ main#screen:has(.office-room){padding:0 var(--ls-right,env(safe-area-inset-right)) var(--ls-bottom,env(safe-area-inset-bottom)) var(--ls-left,env(safe-area-inset-left))}
+ .office-room-bar{min-height:40px;padding:4px 12px}.office-room-brand h2{font-size:19px;margin:1px 0 0}.office-room-current>span{font-size:10px}.office-room-current>strong{font-size:14px}
+ .office-walk-controls{padding:4px 12px}.office-walk-controls button{min-height:44px}
+}
+
+/* 控室: selection-list scenery only. The two original room compositions share
+   the same furniture geometry; the portrait one keeps the board and props in
+   view rather than cropping a wide image. Neither layout affects the detail page. */
+main#screen:has(>.idol-list-panel) {
+ background-color:#568e84;
+ background-image:linear-gradient(180deg,#294c4420,#142b2b18),url("assets/waiting-room.svg?v=3");
+ background-position:center,center;
+ background-size:cover,cover;
+ background-repeat:no-repeat;
+}
+@media (orientation:portrait) {
+ main#screen:has(>.idol-list-panel) {
+  background-image:linear-gradient(180deg,#294c4418,#142b2b1c),url("assets/waiting-room-portrait.svg?v=3");
+ }
+}
+main#screen>.panel.idol-list-panel {
+ background:linear-gradient(160deg,rgba(13,33,36,.28),rgba(13,28,32,.32));
+ border-color:#dbe7d8;
+ box-shadow:0 4px 0 #132e3370,0 9px 22px #173e4160,inset 0 1px #f4ffe242;
+}
+main#screen>.panel.idol-list-panel::before {
+ border-color:#bee2d5b8;
+ box-shadow:0 0 6px #bfe8d96b;
+}
+main#screen>.idol-list-panel>h2 {
+ display:flex;align-items:center;justify-content:center;gap:clamp(5px,1.2vw,10px);
+ font-size:clamp(16px,min(3.4dvh,5.6vw),27px);
+ text-shadow:0 2px 3px #183438f0,0 0 8px #183438d0;letter-spacing:.035em;
+ white-space:nowrap;
+}
+.idol-list-panel>h2 .idol-room-tag {
+ display:inline-block;flex:none;font-size:clamp(10px,2.1vw,14px);
+ font-weight:900;letter-spacing:.09em;line-height:1.15;color:#f5fff3;
+ background:#326d65ed;padding:3px 7px;border:1px solid #cbe3d5;
+ border-radius:4px;text-shadow:0 1px #234b46;
+}
+/* Keep the original card positions, type colors, controls and cursor logic.
+   The darker translucent surfaces expose the room while retaining sprite contrast. */
+main#screen>.idol-list-panel .idol-list-card:not(.idol-cursor),
+main#screen>.idol-list-panel .idol-list-card:not(.idol-cursor):hover,
+main#screen>.idol-list-panel .idol-list-card:not(.idol-cursor):focus-visible {
+ background:linear-gradient(180deg,color-mix(in srgb,var(--idol-glow) 15%,rgba(12,34,39,.44)),rgba(14,32,39,.49));
+ box-shadow:0 3px #18363ca8;
+}
+main#screen>.idol-list-panel .idol-list-card.idol-cursor {
+ background:color-mix(in srgb,var(--idol-glow) 28%,rgba(12,29,35,.81));
+}
+main#screen>.idol-list-panel .idol-page-count,
+main#screen>.idol-list-panel .idol-filter-count {text-shadow:0 1px 3px #173238,0 0 5px #142c32}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:600px) {
+ main#screen>.idol-list-panel>h2 {font-size:18px;min-height:25px}
+ main#screen>.idol-list-panel>h2 .idol-room-tag {font-size:11px;padding:2px 7px}
+}
+@media(max-width:360px) {
+ main#screen>.idol-list-panel>h2 {font-size:16px;gap:4px}
+ main#screen>.idol-list-panel>h2 .idol-room-tag {font-size:10px;padding:2px 5px}
+}
