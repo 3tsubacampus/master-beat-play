@@ -57,7 +57,7 @@ for(const entry of window.IDOL_ROSTER_V69){
  IDOL_PROFILES[id]=profileFacts;
 }
 for(const c of CHARACTERS){
- const assetVersion=["mami","miki","yukiho","tsubasa","tamaki","mirai","reika"].includes(c.id)?"73-motion7":c.id==="mizuki"?"70-mizuki1":"69";
+ const assetVersion=c.id==="subaru"?"74-subaru-mouth":["mami","miki","yukiho","tsubasa","tamaki","mirai","reika"].includes(c.id)?"73-motion7":c.id==="mizuki"?"70-mizuki1":"69";
  c.sprite=`assets/${c.id}.png?v=${assetVersion}`;c.thumb=`assets/portraits/${c.id}.png?v=${assetVersion}`;c.frame=[576,624];
  // Existing 4 legacy sheets retain their 11-row / per-character running count.
  if(c.rows===10)c.animations=makeModernAnimations();
@@ -967,8 +967,8 @@ function playPreview(song,{prime=false}={}){
   previewURL=song.audioBlob?URL.createObjectURL(song.audioBlob):null;
   el.src=previewURL||song.audioUrl;
  }
- const state=previewState={id:song.id,blob:song.audioBlob,url:song.audioUrl,el,prime,blocked:false};
  const start=Math.max(0,Number(song.preview)||0);
+ const state=previewState={id:song.id,blob:song.audioBlob,url:song.audioUrl,el,prime,blocked:false,start};
  try{audio()}catch{}
  prepareMedia(el,el.src);cancelFade(el);mediaVolume(el,0);applySongNormalization(el,song);
  const current=()=>previewState===state&&previewAudio===el;
@@ -984,10 +984,77 @@ function playPreview(song,{prime=false}={}){
  }
  state.attempt=attempt;attempt();
 }
-// If the browser still refuses media, retry the current song on the next normal
-// interaction; do not require changing selection or show a misleading toast.
+// Recover only the currently-owned non-live music on a foreground return.
+// Safari can pause the element, interrupt the Web Audio context, or leave a
+// cancelled fade at zero. Never load another source or seek a running track.
+let nonLiveRecovery=null;
+function currentNonLiveMusic(){
+ if(game||liveEntry||editorAudio)return null;
+ if(townBgm)return {el:townBgm,owner:townBgm,target:()=>volumes.fieldBgm/100};
+ if(previewAudio&&previewState&&!previewState.prime&&
+    (screen.querySelector('.song-screen')||screen.querySelector('.settings-panel')))
+  return {el:previewAudio,owner:previewState,target:songVolume};
+ return null;
+}
+function rememberNonLiveMusic(){
+ const music=currentNonLiveMusic();
+ nonLiveRecovery=music?{...music,interrupted:true,playPending:null,resumePending:null,gestureAt:-Infinity}:null;
+}
+function recoverNonLiveMusic(trusted=false){
+ if(document.hidden)return false;
+ const music=currentNonLiveMusic();
+ if(!music){nonLiveRecovery=null;return false}
+ const {el,owner,target}=music;
+ const ac=mediaGains.has(el)?ctxAudio:null;
+ const contextNeedsResume=()=>!!ac&&ac.state!=='running'&&ac.state!=='closed';
+ const needsRecovery=()=>el.paused||el.ended||owner===previewState&&owner.blocked||contextNeedsResume();
+ let state=nonLiveRecovery;
+ if(!state||state.owner!==owner||state.el!==el){
+  // An ordinary trusted interaction is not a return event. Retain the
+  // pre-existing initial-preview retry unless a return recovery is pending.
+  if(trusted){nonLiveRecovery=null;return false}
+  if(!needsRecovery()){nonLiveRecovery=null;return false}
+  state=nonLiveRecovery={...music,interrupted:true,playPending:null,resumePending:null,gestureAt:-Infinity};
+ }
+ const current=()=>{const active=currentNonLiveMusic();return !document.hidden&&nonLiveRecovery===state&&active?.owner===owner&&active?.el===el};
+ const finish=()=>{if(!current())return;if(!state.playPending&&!state.resumePending&&!el.paused&&!el.ended&&(!ac||ac.state==='running'||ac.state==='closed')){
+   if(owner===previewState)owner.blocked=false;
+   nonLiveRecovery=null;
+ }};
+ // A trusted input must be able to retry a previously blocked/pending Safari
+ // promise. Coalesce pointerup/click into one retry and automatic return events
+ // into one in-flight operation per existing element.
+ const allowRetry=trusted&&performance.now()-state.gestureAt>180;
+ if(allowRetry)state.gestureAt=performance.now();
+ if(state.interrupted){
+  state.interrupted=false;cancelFade(el);mediaVolume(el,target());
+ }
+ if(contextNeedsResume()&&(!state.resumePending||allowRetry)){
+  const token=state.resumePending={};
+  try{Promise.resolve(ac.resume()).then(()=>{if(current()&&state.resumePending===token){state.resumePending=null;finish()}},()=>{if(current()&&state.resumePending===token)state.resumePending=null})}
+  catch{if(current()&&state.resumePending===token)state.resumePending=null}
+ }
+ if((el.paused||el.ended||allowRetry&&state.playPending)&&(!state.playPending||allowRetry)){
+  const token=state.playPending={};
+  // Natural completion retains the existing demo loop start; interruption
+  // of an unfinished track preserves its currentTime exactly.
+  if(el.ended&&owner===previewState){try{el.currentTime=Number.isFinite(el.duration)?Math.min(owner.start,Math.max(0,el.duration-.1)):owner.start}catch{}}
+  try{Promise.resolve(el.play()).then(()=>{if(current()&&state.playPending===token){state.playPending=null;finish()}},()=>{if(current()&&state.playPending===token){state.playPending=null;if(owner===previewState)owner.blocked=true}})}
+  catch{if(current()&&state.playPending===token){state.playPending=null;if(owner===previewState)owner.blocked=true}}
+ }
+ finish();return true;
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberNonLiveMusic();else recoverNonLiveMusic()});
+window.addEventListener('pagehide',rememberNonLiveMusic);
+window.addEventListener('blur',rememberNonLiveMusic);
+window.addEventListener('pageshow',()=>recoverNonLiveMusic());
+window.addEventListener('focus',()=>recoverNonLiveMusic());
+// A user activation is the fallback only when automatic foreground recovery
+// fails. Preserve the existing initial-preview retry for a blocked first play.
 for(const event of ['pointerup','click','keydown'])document.addEventListener(event,e=>{
- if(e.isTrusted&&previewState?.blocked&&!previewState.prime&&screen.querySelector('.song-screen'))previewState.attempt();
+ if(!e.isTrusted)return;
+ if(recoverNonLiveMusic(true))return;
+ if(previewState?.blocked&&!previewState.prime&&screen.querySelector('.song-screen'))previewState.attempt();
 },true);
 async function musicSelect(restore=null){
  const returning=!!restore?.songId;if(!returning)stopPreview();stopEditorAudio();activeSong=null;
@@ -1649,7 +1716,7 @@ function finish(){
  const rank=resultRank(percent);
  const result={score:g.score,maxCombo:g.maxCombo,perfect:g.perfect,good:g.good,miss:g.miss,date:new Date().toLocaleDateString('ja-JP'),song:g.song.id,difficulty:g.song.difficulty||'HARD',cleared:!!g.cleared,successRate:g.clearRate||0,scorePercent:percent,rank};
  if(!g.autoPlay){save.records.push(result);save.records=save.records.slice(-100);persist();}
- view(`<section class="panel"><h2>${g.autoPlay?'✦ AUTO PLAY / 記録なし ✦':'✦ LIVE RESULT ✦'}</h2><div class="result-clear" id="result-clear"></div><p id="result-song"></p><div class="score-big">${result.score.toLocaleString()}</div><p class="result-rank">RANK <strong>${rank}</strong>　${percent.toFixed(1)}%</p><p>MAX COMBO ${result.maxCombo}</p><div class="bubble">PERFECT ${result.perfect}　GOOD ${result.good}　MISS ${result.miss}</div><div class="actions"><button id="result-next">次へ</button></div></section>`);
+ view(`<section class="panel"><h2>${g.autoPlay?'✦ AUTO PLAY ✦':'✦ LIVE RESULT ✦'}</h2><div class="result-clear" id="result-clear"></div><p id="result-song"></p><div class="score-big">${result.score.toLocaleString()}</div><p class="result-rank">RANK <strong>${rank}</strong>　${percent.toFixed(1)}%</p><p>MAX COMBO ${result.maxCombo}</p><div class="bubble">PERFECT ${result.perfect}　GOOD ${result.good}　MISS ${result.miss}</div><div class="actions"><button id="result-next">次へ</button></div></section>`);
  $('#result-clear').textContent=result.cleared?'GAME CLEAR':'FAILED';$('#result-clear').classList.toggle('failed',!result.cleared);
  $('#result-song').textContent=g.song.title+' / '+result.difficulty;
  $('#result-next').onclick=musicSelect;
