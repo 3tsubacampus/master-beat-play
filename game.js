@@ -57,7 +57,7 @@ for(const entry of window.IDOL_ROSTER_V69){
  IDOL_PROFILES[id]=profileFacts;
 }
 for(const c of CHARACTERS){
- const assetVersion=c.id==="subaru"?"74-subaru-mouth":["mami","miki","yukiho","tsubasa","tamaki","mirai","reika"].includes(c.id)?"73-motion7":c.id==="mizuki"?"70-mizuki1":"69";
+ const assetVersion=c.id==="chizuru"?"74-chizuru-run":c.id==="subaru"?"74-subaru-mouth":["mami","miki","yukiho","tsubasa","tamaki","mirai","reika"].includes(c.id)?"73-motion7":c.id==="mizuki"?"70-mizuki1":"69";
  c.sprite=`assets/${c.id}.png?v=${assetVersion}`;c.thumb=`assets/portraits/${c.id}.png?v=${assetVersion}`;c.frame=[576,624];
  // Existing 4 legacy sheets retain their 11-row / per-character running count.
  if(c.rows===10)c.animations=makeModernAnimations();
@@ -1181,12 +1181,14 @@ document.addEventListener('keydown',e=>{
  const next=spatialChoice([tile,...actions].filter(Boolean),current,key);
  next?.focus({preventScroll:true});
 },true);
-// The ordinary field is 600 × 600. On landscape phones its virtual width grows
-// while the height remains 600, so the actual sprites/rings stay round.
+// Rectangular phone fields extend their long axis while keeping round glyphs.
+// Desktop and landscape retain their existing coordinates and key mapping.
 const ORIGIN={x:300,y:300}, DIR=[[-1,-1],[-1,1],[1,1],[1,-1]].map(([x,y])=>({x:x/Math.SQRT2,y:y/Math.SQRT2}));
 const SQUARE_FIELD={wide:false,halfWidth:300};
-function liveField(rect,wide=matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:600px)').matches){
- return wide&&rect.width>rect.height&&rect.height>0?{wide:true,halfWidth:300*rect.width/rect.height}:SQUARE_FIELD;
+function liveField(rect,wide=matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:600px)').matches,tall=matchMedia('(orientation:portrait) and (pointer:coarse) and (max-width:650px)').matches){
+ if(wide&&rect.width>rect.height&&rect.height>0)return {wide:true,halfWidth:300*rect.width/rect.height};
+ if(tall&&rect.height>rect.width&&rect.width>0)return {wide:false,tall:true,halfWidth:300,halfHeight:300*rect.height/rect.width};
+ return SQUARE_FIELD;
 }
 const NEAR_DISTANCE=105,FAR_DISTANCE=350;
 const ULTIMATE_RING_RADIUS=48,ULTIMATE_TOUCH_RADIUS=76,ULTIMATE_VISUAL_SCALE=ULTIMATE_RING_RADIUS/37;
@@ -1214,6 +1216,13 @@ function lanePoint(pose,l,distance,field=SQUARE_FIELD){
  const d=DIR[l],sx=Math.sign(d.x),sy=Math.sign(d.y);
  const u=clampLane((distance-NEAR_DISTANCE)/(FAR_DISTANCE-NEAR_DISTANCE),0,1);
  if(!pose){
+  // On portrait phones keep the four targets square around the idol and
+  // extend each straight lane all the way toward its own outer corner.
+  if(field.tall){
+   const near=Math.min(165,105+(field.halfHeight-300)*.17),target=near/Math.SQRT2;
+   const xEdge=260,yEdge=field.halfHeight-40;
+   return {x:300+sx*(target+u*(xEdge-target)),y:300+sy*(target+u*(yEdge-target))};
+  }
   // Fixed regular lanes now start farther out (fully visible gems), with
   // the old judgment positions in square play and a wider diagonal on phones.
   const xEdge=field.halfWidth-34,yEdge=300-40;
@@ -1225,7 +1234,8 @@ function lanePoint(pose,l,distance,field=SQUARE_FIELD){
   const rr=field.wide?r:near+u*((300-40)*Math.SQRT2-near);
   return {x:300+sx*Math.cos(a)*rr,y:300+sy*Math.sin(a)*rr};
  }
- const near=165+Math.min(68,Math.max(0,field.halfWidth-300)*.20);
+ const halfHeight=field.halfHeight||300;
+ const near=165+Math.min(68,Math.max(0,field.halfWidth-300,halfHeight-300)*.20);
  // A ring stays completely on its side of BOTH dividing lines. Touch areas
  // are confined to the same quadrant (so they never compete across lanes).
  const ringMargin=56,ringLimit=Math.PI/4-Math.asin(ringMargin/near);
@@ -1235,7 +1245,7 @@ function lanePoint(pose,l,distance,field=SQUARE_FIELD){
  // All lanes extend to their own outer corner, without clipping a note.
  // While the judgment target rotates, the path gradually curves outward;
  // a beat-synchronised S-wave is added with zero displacement at both ends.
- const xEdge=field.halfWidth-48,yEdge=300-53;
+ const xEdge=field.halfWidth-48,yEdge=halfHeight-53;
  const farR=Math.hypot(xEdge,yEdge)*.98;
  const r=near+u*(farR-near),corner=Math.atan2(yEdge,xEdge);
  const easing=u*u*(3-2*u);
@@ -1263,7 +1273,7 @@ function ultimateTouchLane(g,x,y){
 }
 function canvasPoint(rect,field,clientX,clientY){
  return {x:300+(clientX-rect.left-rect.width/2)*field.halfWidth*2/rect.width,
-         y:600*(clientY-rect.top)/rect.height};
+         y:field.tall?300+(clientY-rect.top-rect.height/2)*field.halfHeight*2/rect.height:600*(clientY-rect.top)/rect.height};
 }
 const CHART=[{t:3,l:[0]},{t:4,l:[1]},{t:5,l:[2]},{t:6,l:[3]},{t:7,l:[0]},{t:8,l:[2]},{t:9,l:[1,3],type:'double'},{t:11,l:[0]},{t:12,l:[1]},{t:13,l:[2]},{t:14,l:[3]},{t:15,l:[0,2],type:'double'},{t:17,l:[1],type:'hold',duration:1.5},{t:20,l:[3],type:'hold',duration:1.5},{t:23,l:[0,3],type:'double'},{t:25,l:[1]},{t:26,l:[2]},{t:27,l:[0]},{t:28,l:[3]},{t:29,l:[1,2],type:'double'},{t:31,l:[0]},{t:32,l:[3]}];
 const LINK_EPS=.001;
@@ -1284,9 +1294,10 @@ function chartLinks(notes){
 function makeNotes(){const chart=activeSong?.notes||CHART;return chart.flatMap((ev,id)=>ev.l.map(l=>({id,l,t:ev.t,type:ev.type||'tap',duration:ev.duration||0,hit:false,miss:false,held:false,done:false})))}
 function stopGame(){if(liveEntry){const entry=liveEntry;liveEntry=null;disposeLiveEntry(entry)}if(game?.entryController)game.entryController.abort();screen.inert=false;if(game?.startTimer)clearTimeout(game.startTimer);if(game?.transitionTimer)clearTimeout(game.transitionTimer);if(game?.introEl)game.introEl.remove();if(game?.countdownTimer)clearInterval(game.countdownTimer);if(game?.resultTimer)clearTimeout(game.resultTimer);stopSongAudio();if(game){game.running=false;game=null}cancelAnimationFrame(raf);raf=0}
 function audio(){if(!ctxAudio)ctxAudio=new(window.AudioContext||window.webkitAudioContext)();if(ctxAudio.state==='suspended')ctxAudio.resume();return ctxAudio}
-function tone(freq,when,dur=.1,volume=.06,type='sine'){if(!ctxAudio||ctxAudio.state!=='running'||volume<=0)return;const osc=ctxAudio.createOscillator(),gain=ctxAudio.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,when);gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.008);gain.gain.exponentialRampToValueAtTime(.0001,when+dur);osc.connect(gain);gain.connect(ctxAudio.destination);osc.start(when);osc.stop(when+dur+.015)}
+const liveHitVoices=new Set();
+function tone(freq,when,dur=.1,volume=.06,type='sine',liveHit=false){if(!ctxAudio||ctxAudio.state!=='running'||volume<=0)return;const osc=ctxAudio.createOscillator(),gain=ctxAudio.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,when);gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.008);gain.gain.exponentialRampToValueAtTime(.0001,when+dur);osc.connect(gain);gain.connect(ctxAudio.destination);osc.start(when);osc.stop(when+dur+.015);if(liveHit){const voice={osc,gain};liveHitVoices.add(voice);osc.onended=()=>{liveHitVoices.delete(voice);try{gain.disconnect()}catch{}}}}
 function fieldSound(){try{const ac=audio();if(!volumes.fieldSe)return;tone(560,ac.currentTime,.055,.035*volumes.fieldSe/100,'sine')}catch{}}
-function playHitSample(){if(!volumes.playSe)return;try{const ac=audio();tone(850,ac.currentTime,.11,.07*volumes.playSe/100,'triangle')}catch{}}
+function playHitSample(){if(!volumes.playSe)return;try{const ac=audio();tone(850,ac.currentTime,.11,.07*volumes.playSe/100,'triangle',!!game)}catch{}}
 document.addEventListener('click',e=>{const b=e.target.closest('button:not(:disabled)');if(b&&screen.contains(b)&&!game&&!b.closest('.city-controls')&&!b.closest('.editor-screen'))fieldSound()},true);
 // Time-signature events use beat positions relative to the chart start.
 function tempoEvents(song){
@@ -1440,7 +1451,7 @@ function startGame(song=activeSong||tutorialSong,autoPlay=false){
  })();
 }
 
-function mountLiveGame(song,entry){view(`<section class="game-shell${song.ultimateMotion?' ultimate-live':''}"><div class="hud"><span class="hud-stat"><small>${entry.autoPlay?'AUTO PLAY / SCORE':song.ultimateMotion?'ULTIMATE / SCORE':'SCORE'}</small><strong id="hud-score">0</strong></span><button class="alt" id="pause-btn" aria-label="ポーズ">⏸️</button></div><div class="board"><div id="pause-overlay" class="pause-overlay" hidden><div class="pause-heading" id="pause-heading">PAUSE</div><p id="pause-subtitle" hidden></p><button class="alt" id="quit">ライブを終了</button></div><canvas id="game-canvas" width="600" height="600" aria-label="4レーンのリズムゲーム"></canvas></div><div class="touch-controls">${LANE_NAMES.map((n,i)=>`<button data-lane="${i}">${n}</button>`).join('')}</div></section>`);const canvas=$('#game-canvas'),ctx=canvas.getContext('2d');canvas.addEventListener('pointerdown',e=>{if(!game||game.autoPlay)return;e.preventDefault();const r=canvas.getBoundingClientRect(),field=game.renderedField||liveField(r),p=canvasPoint(r,field,e.clientX,e.clientY);const lane=game.song.ultimateMotion?ultimateTouchLane(game,p.x,p.y):quadrantLane(p.x,p.y);const distance=Math.hypot(p.x-300,p.y-300);if(lane<0||!game.song.ultimateMotion&&(distance<62||!field.wide&&distance>260))return;canvas.setPointerCapture(e.pointerId);if(!game.pointerLanes)game.pointerLanes=new Map();game.pointerLanes.set(e.pointerId,lane);press(lane)});const endPointer=e=>{const lane=game?.pointerLanes?.get(e.pointerId);if(lane!==undefined){release(lane);game.pointerLanes.delete(e.pointerId)}};canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('lostpointercapture',endPointer);const img=new Image();img.src=character().sprite;game={running:false,preparing:true,ctx,img,notes:makeNotes(),song,autoPlay:entry.autoPlay,pressed:new Set(),held:new Map(),score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,feedback:'READY?',feedbackAt:0,laneFeedback:Array(4).fill(null),failAt:-Infinity,failDuration:character().animations.fail.count/character().animations.fail.fps,specialAt:-100,specialName:null,lastBeat:-1,start:ctxAudio.currentTime+.3,scheduledUntil:0,ending:false,clearRate:CLEAR_RATE};$('#quit').onclick=()=>{musicSelect()};$('#pause-btn').onclick=()=>togglePause();document.querySelectorAll('[data-lane]').forEach(b=>{const l=Number(b.dataset.lane);b.addEventListener('pointerdown',e=>{e.preventDefault();if(game?.autoPlay)return;b.setPointerCapture(e.pointerId);press(l)});b.addEventListener('pointerup',e=>{e.preventDefault();release(l)});b.addEventListener('pointercancel',()=>release(l));b.addEventListener('lostpointercapture',()=>release(l))});const g=game;g.tempoMap=tempoMap(song);const links=chartLinks(g.notes);g.links=links.groups.map(group=>({...group,beat:beatAtTime(g.tempoMap,group.time)}));for(const n of links.blue)n.linked=true;for(const n of g.notes){n.beat=beatAtTime(g.tempoMap,n.t);n.endBeat=beatAtTime(g.tempoMap,n.t+n.duration)}g.maxScore=g.notes.reduce((sum,n)=>sum+1000+(n.type==='hold'?500:0),0);
+function mountLiveGame(song,entry){view(`<section class="game-shell${song.ultimateMotion?' ultimate-live':''}"><div class="hud"><span class="hud-stat"><small>${entry.autoPlay?'AUTO PLAY / SCORE':song.ultimateMotion?'ULTIMATE / SCORE':'SCORE'}</small><strong id="hud-score">0</strong></span><button class="alt" id="pause-btn" aria-label="ポーズ">⏸️</button></div><div class="board"><div id="pause-overlay" class="pause-overlay" hidden><div class="pause-heading" id="pause-heading">PAUSE</div><p id="pause-subtitle" hidden></p><button class="alt" id="quit">ライブを終了</button></div><canvas id="game-canvas" width="600" height="600" aria-label="4レーンのリズムゲーム"></canvas></div><div class="touch-controls">${LANE_NAMES.map((n,i)=>`<button data-lane="${i}">${n}</button>`).join('')}</div></section>`);const canvas=$('#game-canvas'),ctx=canvas.getContext('2d');canvas.addEventListener('pointerdown',e=>{if(!game||game.autoPlay)return;e.preventDefault();const r=canvas.getBoundingClientRect(),field=game.renderedField||liveField(r),p=canvasPoint(r,field,e.clientX,e.clientY);const lane=game.song.ultimateMotion?ultimateTouchLane(game,p.x,p.y):quadrantLane(p.x,p.y);const distance=Math.hypot(p.x-300,p.y-300);if(lane<0||!game.song.ultimateMotion&&(distance<62||!field.wide&&!field.tall&&distance>260))return;canvas.setPointerCapture(e.pointerId);if(!game.pointerLanes)game.pointerLanes=new Map();game.pointerLanes.set(e.pointerId,lane);press(lane)});const endPointer=e=>{const lane=game?.pointerLanes?.get(e.pointerId);if(lane!==undefined){release(lane);game.pointerLanes.delete(e.pointerId)}};canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('lostpointercapture',endPointer);const img=new Image();img.src=character().sprite;game={running:false,preparing:true,ctx,img,notes:makeNotes(),song,autoPlay:entry.autoPlay,pressed:new Set(),held:new Map(),score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,feedback:'READY?',feedbackAt:0,laneFeedback:Array(4).fill(null),failAt:-Infinity,failDuration:character().animations.fail.count/character().animations.fail.fps,specialAt:-100,specialName:null,lastBeat:-1,start:ctxAudio.currentTime+.3,scheduledUntil:0,ending:false,clearRate:CLEAR_RATE};$('#quit').onclick=()=>{musicSelect()};$('#pause-btn').onclick=()=>togglePause();document.querySelectorAll('[data-lane]').forEach(b=>{const l=Number(b.dataset.lane);b.addEventListener('pointerdown',e=>{e.preventDefault();if(game?.autoPlay)return;b.setPointerCapture(e.pointerId);press(l)});b.addEventListener('pointerup',e=>{e.preventDefault();release(l)});b.addEventListener('pointercancel',()=>release(l));b.addEventListener('lostpointercapture',()=>release(l))});const g=game;g.tempoMap=tempoMap(song);const links=chartLinks(g.notes);g.links=links.groups.map(group=>({...group,beat:beatAtTime(g.tempoMap,group.time)}));for(const n of links.blue)n.linked=true;for(const n of g.notes){n.beat=beatAtTime(g.tempoMap,n.t);n.endBeat=beatAtTime(g.tempoMap,n.t+n.duration)}g.maxScore=g.notes.reduce((sum,n)=>sum+1000+(n.type==='hold'?500:0),0);
  if(g.autoPlay)prepareAutoPlay(g);
  g.entryController=entry.controller;g.introEl=entry.intro;
  songAudio=entry.el;songURL=entry.url;entry.el=null;entry.url=null;
@@ -1486,14 +1497,65 @@ function mountLiveGame(song,entry){view(`<section class="game-shell${song.ultima
  })();
 }
 
+// The pause control has no SE. Fade out the playing media and any in-flight
+// live hit tones before stopping: abruptly cutting a waveform or suspending the
+// shared AudioContext can produce a click or replay a partial hit on resume.
+// Keep the clock's exact pause position independently of the short audio ramp.
+const PAUSE_FADE_SECONDS=.012;
+function rampPauseGain(gain,t,seconds){
+ if(typeof gain.cancelAndHoldAtTime==='function')gain.cancelAndHoldAtTime(t);
+ else{const v=gain.value;gain.cancelScheduledValues(t);gain.setValueAtTime(v,t)}
+ gain.linearRampToValueAtTime(0,t+seconds);
+}
+function silencePauseHits(ac,immediate){
+ const t=ac?.currentTime||0;
+ for(const voice of liveHitVoices){
+  const {osc,gain}=voice;
+  if(!immediate){try{rampPauseGain(gain.gain,t,PAUSE_FADE_SECONDS);osc.stop(t+PAUSE_FADE_SECONDS+.002);continue}catch{}}
+  try{gain.disconnect()}catch{}
+  try{osc.stop(t)}catch{}
+  liveHitVoices.delete(voice);
+ }
+}
+function silencePauseAudio(g){
+ const el=songAudio,ac=ctxAudio;
+ g.pauseContextAt=ac?.currentTime;
+ const immediate=!ac||ac.state!=='running'||document.hidden;
+ silencePauseHits(ac,immediate);
+ if(!el)return;
+ const pauseAt=el.currentTime,param=mediaGains.get(el)?.gain;
+ g.pauseMediaAt=pauseAt;
+ cancelFade(el);
+ let timer=null,finished=false;
+ const finish=()=>{
+  if(finished)return;finished=true;clearTimeout(timer);
+  if(game!==g||songAudio!==el)return;
+  el.pause();
+  if(Number.isFinite(pauseAt)&&Math.abs(el.currentTime-pauseAt)>.001){
+   try{el.currentTime=pauseAt}catch{}
+  }
+  if(param){try{param.cancelScheduledValues(ac.currentTime)}catch{}}
+  mediaVolume(el,0);
+  g.finishPauseAudio=null;
+ };
+ g.finishPauseAudio=finish;
+ if(immediate||!param||el.paused){finish();return}
+ try{
+  // Publish the muted logical level now so a pending loudness-analysis
+  // completion cannot restore volume during the pause interval.
+  mediaLevels.set(el,0);
+  rampPauseGain(param,ac.currentTime,PAUSE_FADE_SECONDS);
+  timer=setTimeout(finish,18);
+ }catch{finish()}
+}
 function togglePause(){
  const g=game;if(!g||g.preparing||g.countingDown||g.ending)return;
  const overlay=$('#pause-overlay'),heading=$('#pause-heading'),subtitle=$('#pause-subtitle'),pauseButton=$('#pause-btn');
- if(!g.paused){g.paused=true;g.running=false;cancelAnimationFrame(raf);if(songAudio)songAudio.pause();ctxAudio?.suspend();overlay.hidden=false;overlay.classList.remove('end-result-overlay');heading.textContent='PAUSE';subtitle.textContent='';$('#quit').hidden=false;pauseButton.textContent='▶️';pauseButton.setAttribute('aria-label','再開');return}
- g.countingDown=true;pauseButton.disabled=true;$('#quit').hidden=true;subtitle.textContent='';let count=3;heading.textContent=String(count);
- g.countdownTimer=setInterval(()=>{if(game!==g){clearInterval(g.countdownTimer);return}count--;if(count>0){heading.textContent=String(count)}else{clearInterval(g.countdownTimer);g.countdownTimer=null;g.countingDown=false;g.paused=false;g.running=true;overlay.hidden=true;pauseButton.textContent='⏸️';pauseButton.setAttribute('aria-label','ポーズ');pauseButton.disabled=false;ctxAudio?.resume().then(()=>{if(game!==g)return;if(songAudio)playFaded(songAudio,songVolume).catch(()=>notify('音源を再開できませんでした'));raf=requestAnimationFrame(loop)})}} ,1000)
+ if(!g.paused){g.paused=true;g.running=false;cancelAnimationFrame(raf);silencePauseAudio(g);overlay.hidden=false;overlay.classList.remove('end-result-overlay');heading.textContent='PAUSE';subtitle.textContent='';$('#quit').hidden=false;pauseButton.textContent='▶️';pauseButton.setAttribute('aria-label','再開');return}
+ g.finishPauseAudio?.();g.countingDown=true;pauseButton.disabled=true;$('#quit').hidden=true;subtitle.textContent='';let count=3;heading.textContent=String(count);
+ g.countdownTimer=setInterval(()=>{if(game!==g){clearInterval(g.countdownTimer);return}count--;if(count>0){heading.textContent=String(count)}else{clearInterval(g.countdownTimer);g.countdownTimer=null;g.countingDown=false;g.paused=false;g.running=true;overlay.hidden=true;pauseButton.textContent='⏸️';pauseButton.setAttribute('aria-label','ポーズ');pauseButton.disabled=false;ctxAudio?.resume().then(()=>{if(game!==g||g.paused||!g.running)return;if(songAudio)playFaded(songAudio,songVolume).catch(()=>notify('音源を再開できませんでした'));else if(Number.isFinite(g.pauseContextAt))g.start+=ctxAudio.currentTime-g.pauseContextAt;g.pauseContextAt=null;g.pauseMediaAt=null;raf=requestAnimationFrame(loop)})}} ,1000)
 }
-function now(){const offset=timingOffsetMs/1000;return songAudio?Math.max(0,songAudio.currentTime-(Number(game.song.chartStart)||0)+offset):(game&&ctxAudio?ctxAudio.currentTime-game.start+offset:0)}
+function now(){const offset=timingOffsetMs/1000;return songAudio?Math.max(0,(game?.paused&&Number.isFinite(game.pauseMediaAt)?game.pauseMediaAt:songAudio.currentTime)-(Number(game.song.chartStart)||0)+offset):(game&&ctxAudio?(game.paused&&Number.isFinite(game.pauseContextAt)?game.pauseContextAt:ctxAudio.currentTime)-game.start+offset:0)}
 // Miss reactions are non-interruptible one-shots, not a per-note animation queue.
 function triggerFailMotion(g,t){
  if(t-g.failAt>=g.failDuration)g.failAt=t;
@@ -1607,12 +1669,28 @@ function syncApproachRings(links,currentBeat,travel,t){
  const rings=[];
  for(const link of links||[]){
   if(link.beat-currentBeat>travel+LINK_EPS||link.time<t-.231)continue;
-  for(const n of link.heads||[]){
-   if(n.hit||n.miss||n.done)continue;
-   const gap=n.beat-currentBeat,late=t-n.t;
-   if(gap>travel||late>.23)continue;
+  const heads=link.heads||[],pendingLanes=new Set(),headLanes=new Set(heads.map(n=>n.l));
+  const addRing=(lane,gap,late)=>{
+   if(gap>travel||late>.23)return false;
    const p=Math.max(0,Math.min(1,gap/travel));
-   rings.push({lane:n.l,radius:SYNC_RING_TARGET+(SYNC_RING_OUTER-SYNC_RING_TARGET)*p,alpha:(.52-.30*p)*Math.max(0,1-Math.max(0,late)/.23)});
+   rings.push({lane,radius:SYNC_RING_TARGET+(SYNC_RING_OUTER-SYNC_RING_TARGET)*p,alpha:(.52-.30*p)*Math.max(0,1-Math.max(0,late)/.23)});
+   return true;
+  };
+  for(const n of heads){
+   if(n.hit||n.miss||n.done)continue;
+   if(addRing(n.l,n.beat-currentBeat,t-n.t))pendingLanes.add(n.l);
+  }
+  // A hold that began earlier also participates in this later chord.
+  // Its original head has already been judged, but it still needs the
+  // same approaching-ring cue at the LINK time, not at the hold start.
+  // The cue is visual only: continue holding, do not press the hold again.
+  if(pendingLanes.size){
+   const heldLanes=new Set();
+   for(const n of link.participants||[]){
+    if(n.type!=='hold'||n.t>=link.time-LINK_EPS||n.t+n.duration<link.time-LINK_EPS||
+       n.miss||n.done||headLanes.has(n.l)||heldLanes.has(n.l))continue;
+    if(addRing(n.l,link.beat-currentBeat,t-link.time))heldLanes.add(n.l);
+   }
   }
  }
  // Draw earlier/larger faint rings first, keeping the next input most visible.
@@ -1625,7 +1703,7 @@ function drawSyncApproachRings(c,links,currentBeat,travel,t,pose=null,field=SQUA
  for(const ring of rings){
   const p=lanePoint(pose,ring.lane,NEAR_DISTANCE,field);c.globalAlpha=ring.alpha;
   // The faint expanding sync cue is decorative, clipped to the lane's sector.
-  if(pose){const d=DIR[ring.lane];c.save();c.beginPath();c.rect(d.x<0?300-field.halfWidth:300,d.y<0?0:300,field.halfWidth,300);c.clip()}
+  if(pose){const d=DIR[ring.lane],halfHeight=field.halfHeight||300;c.save();c.beginPath();c.rect(d.x<0?300-field.halfWidth:300,d.y<0?300-halfHeight:300,field.halfWidth,halfHeight);c.clip()}
   c.beginPath();c.arc(p.x,p.y,pose?ULTIMATE_RING_RADIUS+(ring.radius-SYNC_RING_TARGET)*ULTIMATE_VISUAL_SCALE:ring.radius,0,Math.PI*2);c.stroke();if(pose)c.restore();
  }
  c.restore();
@@ -1633,12 +1711,13 @@ function drawSyncApproachRings(c,links,currentBeat,travel,t,pose=null,field=SQUA
 function draw(g,t){const c=g.ctx,canvas=c.canvas,rect=canvas.getBoundingClientRect(),ratio=Math.min(2,window.devicePixelRatio||1);
  const field=liveField(rect);g.renderedField=field;
  const h=Math.max(600,Math.min(1800,Math.round(rect.height*ratio)));
- const w=field.wide?Math.round(h*field.halfWidth/300):Math.max(600,Math.min(1800,Math.round(rect.width*ratio)));
+ const w=field.wide?Math.round(h*field.halfWidth/300):field.tall?Math.max(1,Math.round(h*300/field.halfHeight)):Math.max(600,Math.min(1800,Math.round(rect.width*ratio)));
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  c.setTransform(w/600,0,0,h/600,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.clearRect(0,0,600,600);const cx=300,cy=300;drawStage(g,g.preparing?(g.introTime||0):t);
  // Keep the backdrop full-width, but gameplay glyphs use an un-stretched
  // coordinate system centered within the wider canvas.
  if(field.wide)c.setTransform(w/(field.halfWidth*2),0,0,h/600,w/2-300*w/(field.halfWidth*2),0);
+ else if(field.tall)c.setTransform(w/600,0,0,h/(field.halfHeight*2),0,h/2-300*h/(field.halfHeight*2));
  const currentBeat=beatAtTime(g.tempoMap,Math.max(0,t));
 const pose=ultimatePose(g,currentBeat),visualScale=pose?ULTIMATE_VISUAL_SCALE:1;g.renderedLanePose=pose;
 DIR.forEach((d,l)=>{
@@ -1670,7 +1749,7 @@ for(const link of g.links||[]){
  c.save();c.strokeStyle='#66e9ffbb';c.lineWidth=5*visualScale;c.shadowColor='#43d9ff';c.shadowBlur=8;
  const first=lanePoint(pose,lanes[0],dist,field);for(const lane of lanes.slice(1)){const p=lanePoint(pose,lane,dist,field);c.beginPath();c.moveTo(first.x,first.y);c.lineTo(p.x,p.y);c.stroke()}c.restore();
 }
-// Keep synchronization cues behind the note gems, only at newly pressed target lanes.
+// Keep synchronization cues (including linked ongoing holds) behind the note gems.
 drawSyncApproachRings(c,g.links,currentBeat,travel,t,pose,field);
 for(const n of g.notes){
  if(n.done||n.miss)continue;
