@@ -1115,3 +1115,20 @@ main#screen>.idol-list-panel .idol-filter-count {text-shadow:0 1px 3px #173238,0
  main#screen>.idol-list-panel>h2 {font-size:16px;gap:4px}
  main#screen>.idol-list-panel>h2 .idol-room-tag {font-size:10px;padding:2px 5px}
 }
+
+/* Idol detail: the same waiting room, dimmed only behind the existing UI. */
+main#screen:has(>.idol-detail-shell) {
+ background-color:#31534e;
+ background-image:linear-gradient(180deg,rgba(9,20,26,.32),rgba(9,18,25,.42)),url("assets/waiting-room.svg?v=3");
+ background-position:center,center;
+ background-size:cover,cover;
+ background-repeat:no-repeat;
+}
+@media (orientation:portrait) {
+ main#screen:has(>.idol-detail-shell) {
+  background-image:linear-gradient(180deg,rgba(9,20,26,.32),rgba(9,18,25,.42)),url("assets/waiting-room-portrait.svg?v=3");
+ }
+}
+main#screen>.idol-detail-shell>.panel.idol-detail-panel {
+ background:linear-gradient(160deg,rgba(10,21,29,.43),rgba(9,16,27,.58));
+}

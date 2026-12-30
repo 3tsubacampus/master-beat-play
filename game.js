@@ -570,13 +570,17 @@ function drawOfficeRoom(canvas){
  canvas.width=Math.max(1,Math.round(cw*ratio));canvas.height=Math.max(1,Math.round(ch*ratio));
  const c=canvas.getContext('2d');if(!c)return;
  c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
- const eye=3.12,far=8.4,wallH=4.35,roomX=5.2;
+ const eye=3.12,far=8.4,wallH=4.35;
  // Portrait moves the viewpoint forward for a readable vertical scene;
  // ultra-wide fields preserve the same proportions instead of stretching.
  const focal=tall?1240:Math.min(1000,H*1.80);
  const horizon=tall?H*.205:H*.235;
  const front=Math.min(-.15,eye*focal/(H-horizon)-6-.26);
  const P=(x,y,z)=>{const k=focal/(6+z);return [W/2+x*k,horizon+(eye-y)*k]};
+ // Keep the existing furniture and camera, but widen the room shell only when
+ // the foreground walking depth would otherwise end at a visible side wall.
+ const footY=H*(tall?.87:.94),iz=eye*focal/(footY-horizon)-6;
+ const roomX=Math.max(5.2,(W/2+12)*(6+iz)/focal+.38);
  function poly(points,fill,stroke=null,width=1){
   c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();
   if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
@@ -848,15 +852,32 @@ function drawOfficeRoom(canvas){
  for(let i=0;i<3;i++)box(tx0+.18+i*.026,tx0+.74+i*.026,tz+.25,tz+.62,.60+i*.021,.621+i*.021,i%2?'#a09e8b':'#c6be9c',i===2?'#6f9294':'#dcd6c2','#82978b');
  if(tx1-tx0>1.3){box(tx1-.38,tx1-.16,tz+.26,tz+.49,.59,.81,'#e5ddc7','#f8f4de','#b9b2a0');dot(tx1-.27,.82,tz+.375,4.8,'#806e57','#c9c8b0')}
  // Fixed floor-depth walking band in front of every piece of furniture.
- const footY=H*(tall?.87:.94),iz=eye*focal/(footY-horizon)-6;
  const ih=Math.min((tall?1.80:2.20)*focal/(6+iz),W*.46*624/576,H*.49),iw=ih*576/624;
- const left=Math.max(iw*.52+8,P(-roomX+.38,0,iz)[0]),right=Math.min(W-iw*.52-8,P(roomX-.38,0,iz)[0]);
+ const left=iw/2+2,right=W-iw/2-2;
  const point=(a)=>({x:a[0],y:a[1]});
  return {width:W,height:H,idol:{x:(left+right)/2,y:footY,width:iw,height:ih,left,right,depth:iz},hotspots:{
   switch:point(P(-2.14,2.20,6.45+deskShift)),
   title:point(P(.67,3.90,far-.14)),
   city:point(P(4.30,1.86,far-.26))
  }};
+}
+// Office-only opaque bounds across all idle/running atlas cells. Even if the
+// neutral pose is narrower, the extreme swing frames stay fully on screen.
+function officeWalkBounds(motion,c){
+ if(!motion?.runReady)return null;
+ const key='officeWalkBounds';if(motion[key])return motion[key];
+ let lo=motion.w,hi=-1;
+ try{
+  const ctx=motion.atlas.getContext('2d');if(!ctx)return null;
+  const animations=[c.animations.idle,c.animations.right,c.animations.left];
+  for(const a of animations)for(let i=0;i<a.count;i++){
+   const slot=motion.slots.get(townFrameKey(a.row,(a.start||0)+i));if(!slot)return null;
+   const pixels=ctx.getImageData(slot.x,slot.y,motion.w,motion.h).data;
+   for(let y=0;y<motion.h;y++)for(let x=0;x<motion.w;x++)if(pixels[(y*motion.w+x)*4+3]>0){lo=Math.min(lo,x);hi=Math.max(hi,x)}
+  }
+ }catch{return null}
+ if(hi<lo)return null;
+ return motion[key]={left:lo/motion.w,right:(hi+1)/motion.w};
 }
 function office(){
  const c=character(),priorSheet=activeSheet?.url===c.sprite?activeSheet.promise:null;
@@ -874,11 +895,22 @@ function office(){
  const ids=['switch','title','city'],actions=[()=>{idolFilter='ALL';choose()},title,city],buttons=ids.map(id=>$('#'+id)),walkButtons=[...screen.querySelectorAll('[data-walk]')],hint=$('#office-walk-hint');
  $('#office-idol-name').textContent=c.name;
  let layout=null,x=.5,raf=0,last=performance.now(),motion=null,running='',since=last,focus=-1,disposed=false,readyText='';
+ // Until the atlas is available, retain the full sprite rectangle.
+ let inkBounds=null;
  const keys=new Set(),pointers=new Map(),listeners=[];
  function on(target,event,fn,options){target.addEventListener(event,fn,options);listeners.push(()=>target.removeEventListener(event,fn,options))}
+ function walkRange(){
+  if(!layout)return [0,0];
+  const a=layout.idol;
+  // Keep the opaque silhouette and antialiased edge inside the scene with
+  // two CSS pixels of safety, including all frames of both running directions.
+  const pad=2*layout.width/canvas.clientWidth;
+  if(!inkBounds)return [a.width/2+pad,layout.width-a.width/2-pad];
+  return [Math.max(pad,(.5-inkBounds.left)*a.width+pad),Math.min(layout.width-pad,layout.width-(inkBounds.right-.5)*a.width-pad)];
+ }
  function moveTo(){
   if(!layout)return;
-  const a=layout.idol,W=layout.width,H=layout.height,px=a.left+(a.right-a.left)*x;
+  const a=layout.idol,W=layout.width,H=layout.height,[left,right]=walkRange(),px=left+(right-left)*x;
   idol.style.left=shadow.style.left=px/W*100+'%';idol.style.top=a.y/H*100+'%';idol.style.width=a.width/W*100+'%';
   shadow.style.top=(a.y-a.height*.025)/H*100+'%';shadow.style.width=a.width*.56/W*100+'%';shadow.style.height=a.height*.07/H*100+'%';
  }
@@ -915,13 +947,21 @@ function office(){
   const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
   const [w,h]=townFrameSize(idol);
   if(!motion||motion.w!==w||motion.h!==h||(motion.failed&&t>=motion.retryAt))motion=prepareTownMotion(c,idol);
+  const nextBounds=officeWalkBounds(motion,c);
+  if(nextBounds!==inkBounds){
+   const [oldLeft,oldRight]=walkRange(),oldX=oldLeft+(oldRight-oldLeft)*x;
+   inkBounds=nextBounds;
+   const [newLeft,newRight]=walkRange();
+   if(newRight>newLeft)x=Math.max(0,Math.min(1,(oldX-newLeft)/(newRight-newLeft)));
+   moveTo();
+  }
   const held=d=>[...keys].some(k=>dir(k)===d)||[...pointers.values()].includes(d),dx=Number(held('right'))-Number(held('left'));
   const next=layout&&motion.runReady&&((dx>0&&x<1)||(dx<0&&x>0))?(dx<0?'left':'right'):'';
   if(next!==running){running=next;since=t}
   const a=c.animations[running||'idle'],col=(a.start||0)+Math.floor(Math.max(0,t-since)*a.fps/1000)%a.count;
   // Position advances only after the matching run frame was painted.
   const painted=renderTownFrame(idol,motion,a.row,col);
-  if(painted&&running){const span=(layout.idol.right-layout.idol.left)/layout.width*canvas.clientWidth;
+  if(painted&&running){const [left,right]=walkRange(),span=(right-left)/layout.width*canvas.clientWidth;
    if(span>0)x=Math.max(0,Math.min(1,x+dx*Math.min(canvas.clientWidth,canvas.clientHeight)*.48*dt/span));moveTo();}
   const status=motion.runReady?'A・D / ←・→　移動　J・K / L 選択・決定':motion.failed?'モーション再読み込み中…':'モーション読み込み中…';
   if(status!==readyText){hint.textContent=status;readyText=status}
@@ -1316,7 +1356,7 @@ const putSong=song=>songStore('readwrite',st=>st.put(song));
 const deleteSong=id=>songStore('readwrite',st=>st.delete(id));
 let previewState=null;
 function stopPreview(){previewState=null;if(previewAudio){disposeMedia(previewAudio);previewAudio.onloadedmetadata=null;previewAudio.onended=null;previewAudio.pause();previewAudio.removeAttribute('src');previewAudio.load();previewAudio=null}if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}}
-function stopSongAudio(){if(songAudio){disposeMedia(songAudio);songAudio.pause();songAudio.src='';songAudio=null}if(songURL){URL.revokeObjectURL(songURL);songURL=null}}
+function stopSongAudio(){if(songAudio){const el=songAudio;songAudio=null;cancelFade(el);mediaVolume(el,0);el.pause();disposeMedia(el);el.removeAttribute('src');el.load()}if(songURL){URL.revokeObjectURL(songURL);songURL=null}}
 function stopEditorAudio(){editorState?.cleanup?.();if(editorAudio){disposeMedia(editorAudio);editorAudio.pause();editorAudio.src='';editorAudio=null}if(editorURL){URL.revokeObjectURL(editorURL);editorURL=null}editorState=null}
 function coverUrl(song){if(song.coverBlob)return URL.createObjectURL(song.coverBlob);return null}
 function songTile(song){const el=document.createElement('button');el.type='button';el.className='song-tile';el.dataset.songId=song.id;el.classList.add(song.kind==='user'?'song-user':'song-official');const cover=document.createElement('div');cover.className='song-cover';if(song.coverBlob||song.coverUrl){const u=song.coverBlob?coverUrl(song):song.coverUrl;cover.style.backgroundImage=`url("${u}")`;if(song.coverBlob)el._coverURL=u}else{cover.textContent=song.coverTheme?song.title:song.kind==='tutorial'?'MB':'♫';cover.classList.add('song-cover-default');if(song.coverTheme){cover.classList.add('official-text-cover');cover.style.backgroundImage='linear-gradient(135deg,'+song.coverTheme+')'}}const title=document.createElement('strong');title.textContent=song.title;const artist=document.createElement('small');artist.className='song-artist';artist.textContent=String(song.artist||'').trim()||'不明';const bpm=document.createElement('small');bpm.className='song-bpm';bpm.textContent='BPM '+song.bpm;const flag=document.createElement('span');flag.className='song-origin';flag.textContent=song.kind==='user'?'PLAYER ORIGINAL':'OFFICIAL';el.append(cover,flag,title,artist,bpm);return el}
@@ -1577,41 +1617,38 @@ function ultimatePose(g,beat){
  const b=Math.max(0,beat);let i=0;
  while(i<ULTIMATE_CUES.length-2&&b>ULTIMATE_CUES[i+1][0])i++;
  const a=ULTIMATE_CUES[i],z=ULTIMATE_CUES[i+1];
- const u=Math.max(0,Math.min(1,(b-a[0])/(z[0]-a[0]))),e=u*u*(3-2*u);
+ const u=Math.max(0,Math.min(1,(b-a[0])/(z[0]-a[0]))),e=u*u*u*(10+u*(-15+6*u));
  return {rotation:(a[1]+(z[1]-a[1])*e)*Math.PI*2,bend:a[2]+(z[2]-a[2])*e,phase:b*Math.PI/8};
 }
 
 function clampLane(n,a,b){return Math.max(a,Math.min(b,n))}
+// C1 saturation: remain inside the angular sector while easing into its edges.
+function softLaneAngle(n,a,b){
+ const w=Math.min(.12,(b-a)*.24);
+ if(w<=1e-8)return clampLane(n,a,b);
+ if(n<=a-w)return a;
+ if(n<a+w)return a+(n-a+w)**2/(4*w);
+ if(n>=b+w)return b;
+ if(n>b-w)return b-(b+w-n)**2/(4*w);
+ return n;
+}
 function lanePoint(pose,l,distance,field=SQUARE_FIELD){
  const d=DIR[l],sx=Math.sign(d.x),sy=Math.sign(d.y);
  const u=clampLane((distance-NEAR_DISTANCE)/(FAR_DISTANCE-NEAR_DISTANCE),0,1);
  if(!pose){
-  // On portrait phones keep the four targets square around the idol and
-  // extend each straight lane all the way toward its own outer corner.
-  if(field.tall){
-   const near=Math.min(165,105+(field.halfHeight-300)*.17),target=near/Math.SQRT2;
-   const xEdge=260,yEdge=field.halfHeight-40;
-   return {x:300+sx*(target+u*(xEdge-target)),y:300+sy*(target+u*(yEdge-target))};
-  }
-  // Fixed regular lanes now start farther out (fully visible gems), with
-  // the old judgment positions in square play and a wider diagonal on phones.
-  const xEdge=field.halfWidth-34,yEdge=300-40;
-  const angle=Math.atan2(yEdge,xEdge);
-  const near=field.wide?Math.min(165,105+(field.halfWidth-300)*.17):105;
-  const r=near+u*(Math.hypot(xEdge,yEdge)-near);
-  // Preserve the original square judgment angle exactly.
-  const a=field.wide?angle:Math.PI/4;
-  const rr=field.wide?r:near+u*((300-40)*Math.SQRT2-near);
-  return {x:300+sx*Math.cos(a)*rr,y:300+sy*Math.sin(a)*rr};
+  // All four targets share one centered square, independent of aspect ratio.
+  // Only the outer endpoints stretch with the display to keep long approaches.
+  const target=145/Math.SQRT2;
+  const xEdge=field.halfWidth-(field.wide?34:40),yEdge=(field.halfHeight||300)-40;
+  return {x:300+sx*(target+u*(xEdge-target)),y:300+sy*(target+u*(yEdge-target))};
  }
  const halfHeight=field.halfHeight||300;
- const near=165+Math.min(68,Math.max(0,field.halfWidth-300,halfHeight-300)*.20);
+ const near=165; // Fixed central radius; outer lane still fills its quadrant.
  // A ring stays completely on its side of BOTH dividing lines. Touch areas
  // are confined to the same quadrant (so they never compete across lanes).
  const ringMargin=56,ringLimit=Math.PI/4-Math.asin(ringMargin/near);
- const spin=Math.sin(pose.rotation)*(.72+.20*Math.sin(pose.phase*.5+l*Math.PI/2))+
-            .13*pose.bend*Math.sin(pose.phase+l*Math.PI/2);
- const ringAngle=Math.PI/4+ringLimit*clampLane(spin,-1,1);
+ const spin=.70*Math.sin(pose.rotation)+.21*pose.bend*Math.sin(pose.phase+l*Math.PI/2);
+ const ringAngle=Math.PI/4+ringLimit*spin;
  // All lanes extend to their own outer corner, without clipping a note.
  // While the judgment target rotates, the path gradually curves outward;
  // a beat-synchronised S-wave is added with zero displacement at both ends.
@@ -1619,14 +1656,14 @@ function lanePoint(pose,l,distance,field=SQUARE_FIELD){
  const farR=Math.hypot(xEdge,yEdge)*.98;
  const r=near+u*(farR-near),corner=Math.atan2(yEdge,xEdge);
  const easing=u*u*(3-2*u);
- const wave=.20*pose.bend*Math.sin(2*Math.PI*u+pose.phase+l*Math.PI/2)*Math.sin(Math.PI*u);
+ const wave=.32*pose.bend*Math.sin(2*Math.PI*u+pose.phase+l*Math.PI/2)*Math.sin(Math.PI*u)**2;
  const wanted=ringAngle+(corner-ringAngle)*easing+wave;
  // Enforce the full geometry, not just the center of the target:
  // ring/stroke/note extents remain in their own sector and on the field.
  const margin=ringMargin+u*8;
  const aMin=Math.max(Math.asin(Math.min(1,margin/r)),Math.acos(Math.min(1,xEdge/r)));
  const aMax=Math.min(Math.PI/2-Math.asin(Math.min(1,margin/r)),Math.asin(Math.min(1,yEdge/r)));
- const angle=clampLane(wanted,aMin,aMax);
+ const angle=softLaneAngle(wanted,aMin,aMax);
  return {x:300+sx*Math.cos(angle)*r,y:300+sy*Math.sin(angle)*r};
 }
 // Extend INITIAL heads only beyond the ordinary lane endpoint. The margin
@@ -1687,8 +1724,21 @@ function chartLinks(notes){
  return {groups,blue};
 }
 function makeNotes(){const chart=activeSong?.notes||CHART;return chart.flatMap((ev,id)=>ev.l.map(l=>({id,l,t:ev.t,type:ev.type||'tap',duration:ev.duration||0,hit:false,miss:false,held:false,done:false})))}
-function stopGame(){if(liveEntry){const entry=liveEntry;liveEntry=null;disposeLiveEntry(entry)}if(game?.entryController)game.entryController.abort();screen.inert=false;if(game?.startTimer)clearTimeout(game.startTimer);if(game?.transitionTimer)clearTimeout(game.transitionTimer);if(game?.introEl)game.introEl.remove();if(game?.countdownTimer)clearInterval(game.countdownTimer);if(game?.resultTimer)clearTimeout(game.resultTimer);stopSongAudio();if(game){game.running=false;game=null}cancelAnimationFrame(raf);raf=0}
-function audio(){if(!ctxAudio)ctxAudio=new(window.AudioContext||window.webkitAudioContext)();if(ctxAudio.state==='suspended')ctxAudio.resume();return ctxAudio}
+function stopGame(){
+ if(liveEntry){const entry=liveEntry;liveEntry=null;disposeLiveEntry(entry)}
+ const old=game;game=null;
+ if(old){old.running=false;old.resumeController?.abort();old.leadController?.abort();old.entryController?.abort();if(old.startTimer)clearTimeout(old.startTimer);if(old.transitionTimer)clearTimeout(old.transitionTimer);if(old.introEl)old.introEl.remove();if(old.countdownTimer)clearInterval(old.countdownTimer);if(old.resultTimer)clearTimeout(old.resultTimer)}
+ screen.inert=false;cancelAnimationFrame(raf);raf=0;silencePauseHits(ctxAudio,true);stopSongAudio();
+}
+function audio(){
+ if(!ctxAudio||ctxAudio.state==='closed'){
+  ctxAudio=new(window.AudioContext||window.webkitAudioContext)();
+  const ac=ctxAudio;
+  ac.addEventListener?.('statechange',()=>{if(ctxAudio===ac&&ac.state!=='running'&&game?.running&&!game.leadIn&&!game.preparing&&!game.ending)interruptLive()});
+ }
+ if(ctxAudio.state==='suspended'||ctxAudio.state==='interrupted'){try{Promise.resolve(ctxAudio.resume()).catch(()=>{})}catch{}}
+ return ctxAudio;
+}
 const liveHitVoices=new Set();
 function tone(freq,when,dur=.1,volume=.06,type='sine',liveHit=false){if(!ctxAudio||ctxAudio.state!=='running'||volume<=0)return;const osc=ctxAudio.createOscillator(),gain=ctxAudio.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,when);gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.008);gain.gain.exponentialRampToValueAtTime(.0001,when+dur);osc.connect(gain);gain.connect(ctxAudio.destination);osc.start(when);osc.stop(when+dur+.015);if(liveHit){const voice={osc,gain};liveHitVoices.add(voice);osc.onended=()=>{liveHitVoices.delete(voice);try{gain.disconnect()}catch{}}}}
 function fieldSound(){try{const ac=audio();if(!volumes.fieldSe)return;tone(560,ac.currentTime,.055,.035*volumes.fieldSe/100,'sine')}catch{}}
@@ -1757,6 +1807,13 @@ function makeLiveDoors(){
  intro.innerHTML=['top','right','bottom','left'].map(side=>'<div class="live-door door-'+side+'"><div class="door-metal"></div><div class="door-trim"></div></div>').join('')+'<div class="live-door-lock"><i></i><i></i></div>';
  document.body.append(intro);return intro;
 }
+let liveLifecycleBlocked=false,liveLifecycleGeneration=0;
+function liveVisible(){return !document.hidden&&!liveLifecycleBlocked}
+function queueLiveLoop(g){
+ cancelAnimationFrame(raf);
+ raf=requestAnimationFrame(timestamp=>{if(game===g&&g.running&&!g.paused)loop(timestamp)});
+}
+async function awaitLiveVisible(signal){while(!liveVisible())await liveFrame(signal);if(signal.aborted)throw abortLiveError()}
 function liveFrame(signal){
  return new Promise((resolve,reject)=>{
   if(signal.aborted){reject(abortLiveError());return}
@@ -1768,13 +1825,14 @@ function liveFrame(signal){
 async function livePaint(signal){await liveFrame(signal);await liveFrame(signal)}
 // A stalled main thread or hidden tab cannot consume the entire visible two seconds.
 async function waitLiveVisible(ms,signal,onProgress){
- let elapsed=0;await liveFrame(signal);let previous=performance.now();
+ let elapsed=0;await liveFrame(signal);let previous=performance.now(),generation=liveLifecycleGeneration,wasVisible=liveVisible();
  const earliest=previous+ms;
  onProgress?.(ms);
  while(elapsed<ms||performance.now()<earliest){
   await liveFrame(signal);const t=performance.now();
-  if(!document.hidden)elapsed+=Math.max(0,Math.min(100,t-previous));
-  previous=t;onProgress?.(Math.max(0,ms-elapsed));
+  const visible=liveVisible();
+  if(visible&&wasVisible&&generation===liveLifecycleGeneration)elapsed+=Math.max(0,Math.min(100,t-previous));
+  wasVisible=visible;generation=liveLifecycleGeneration;previous=t;onProgress?.(Math.max(0,ms-elapsed));
  }
 }
 async function moveLiveDoors(entry,closing){
@@ -1812,13 +1870,63 @@ async function moveLiveDoors(entry,closing){
 function waitLiveMedia(el,signal){
  return new Promise((resolve,reject)=>{
   const events=['loadeddata','canplay','canplaythrough','seeked','progress','error','abort'];
-  const clean=()=>{clearTimeout(timer);events.forEach(e=>el.removeEventListener(e,check));signal.removeEventListener('abort',abort)};
+  const clean=()=>{clearTimeout(timer);clearInterval(poll);events.forEach(e=>el.removeEventListener(e,check));signal.removeEventListener('abort',abort)};
   const done=(fn,v)=>{clean();fn(v)};
   const abort=()=>done(reject,abortLiveError());
   const check=()=>{if(signal.aborted)abort();else if(el.error)done(reject,Error('音源を読み込めませんでした'));else if(!el.seeking&&el.readyState>=3)done(resolve)};
-  const timer=setTimeout(()=>done(reject,Error('音源の読み込みがタイムアウトしました')),45000);
+  const timer=setTimeout(()=>done(reject,Error('音源の読み込みがタイムアウトしました')),45000),poll=setInterval(check,50);
   events.forEach(e=>el.addEventListener(e,check));signal.addEventListener('abort',abort,{once:true});check();
  });
+}
+const LIVE_SEEK_EPS=.006;
+const livePlayTokens=new WeakMap();
+async function seekLivePosition(el,position,signal,owns=()=>!signal.aborted){
+ for(let attempt=0;attempt<3;attempt++){
+  if(!owns()||signal.aborted)throw abortLiveError();
+  cancelFade(el);mediaVolume(el,0);el.pause();
+  if(el.seeking||Math.abs(el.currentTime-position)>LIVE_SEEK_EPS)el.currentTime=position;
+  await waitLiveMedia(el,signal);
+  if(!owns()||signal.aborted)throw abortLiveError();
+  if(!el.seeking&&Math.abs(el.currentTime-position)<=LIVE_SEEK_EPS)return;
+ }
+ throw Error('音源の再生位置を確認できませんでした');
+}
+async function readyLiveContext(ac,signal){
+ if(!ac||ac.state==='closed')throw Error('音声出力を開始できませんでした');
+ if(ac.state!=='running')await liveTask(ac.resume(),signal);
+ if(ac.state!=='running')throw Error('音声出力を再開できませんでした');
+}
+// Start one owned media operation from its own calibrated position only.
+// Do not transfer the chart clock until the seek, context and play all agree.
+async function playLiveAt(g,el,position,signal,owns){
+ const ac=ctxAudio;
+ for(let attempt=0;attempt<2;attempt++){
+  if(!owns()||!liveVisible())throw abortLiveError();
+  await readyLiveContext(ac,signal);
+  if(!owns()||!liveVisible())throw abortLiveError();
+  if(!el)return;
+  if(songAudio!==el)throw abortLiveError();
+  await seekLivePosition(el,position,signal,owns);
+  if(!owns()||!liveVisible())throw abortLiveError();
+  await readyLiveContext(ac,signal);
+  if(!owns()||!liveVisible())throw abortLiveError();
+  const token={};livePlayTokens.set(el,token);
+  const playPromise=Promise.resolve(el.play()).then(()=>{
+   if(livePlayTokens.get(el)===token&&(!owns()||!liveVisible())){
+    cancelFade(el);mediaVolume(el,0);el.pause();
+   }
+  });
+  await liveTask(playPromise,signal);
+  if(!owns()||!liveVisible())throw abortLiveError();
+  if(!el.paused&&!el.seeking&&ac.state==='running'&&Math.abs(el.currentTime-position)<=.085){
+   // The chart uses the same media element's timestamp from this point.
+   fadeIn(el,songVolume);return;
+  }
+  // A delayed play promise can leave the beginning silently consumed; rewind
+  // the exact same position rather than beginning late on a later frame.
+  cancelFade(el);mediaVolume(el,0);el.pause();
+ }
+ throw Error('音源と譜面の開始位置を同期できませんでした');
 }
 function prepareLiveMedia(song,entry){
  if(!song.audioBlob&&!song.audioUrl)return Promise.resolve();
@@ -1830,13 +1938,18 @@ function prepareLiveMedia(song,entry){
  // the exact chart origin while the closed doors conceal the loading screen.
  let attempt;
  try{attempt=el.play()}catch(e){attempt=Promise.reject(e)}
- return liveTask(attempt,signal).then(async()=>{
+ return liveTask(attempt,signal).catch(error=>{
+  // Native play may be interrupted before the entrance finishes. The media
+  // can still load/seek and the owned handoff can retry once foregrounded.
+  if(signal.aborted||el.error)throw error;
+ }).then(async()=>{
   if(signal.aborted)throw abortLiveError();
   el.pause();mediaVolume(el,0);
+  await awaitLiveVisible(signal);
   const origin=Math.max(0,Number(song.chartStart)||0);
-  el.currentTime=origin;
   if(song.chartEnd==null&&!song.duration&&Number.isFinite(el.duration))song.duration=Math.max(1,el.duration-origin);
-  await waitLiveMedia(el,signal);
+  await seekLivePosition(el,origin,signal);
+
  });
 }
 // Prevent another difficulty click or keyboard shortcut from restarting the entrance.
@@ -1844,7 +1957,8 @@ window.addEventListener('keydown',e=>{
  if((liveEntry||game?.preparing)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();e.stopImmediatePropagation()}
 },true);
 function startGame(song=activeSong||tutorialSong,autoPlay=false){
- if(liveEntry||game?.preparing)return;
+ if(liveEntry||game?.preparing||document.hidden)return;
+ livePageActive();
  window.getSelection?.()?.removeAllRanges();activeSong=song;stopPreview();audio();
  const entry={intro:makeLiveDoors(),controller:new AbortController(),el:null,url:null,autoPlay:!!autoPlay};
  liveEntry=entry;screen.inert=true;
@@ -1876,33 +1990,20 @@ function advanceLeadInClock(lead,timestamp,visible){
 async function handoffLeadIn(g,lead){
  if(lead.starting||game!==g||g.leadIn!==lead||g.paused)return;
  lead.starting=true;g.running=false;
- const signal=g.entryController.signal,el=songAudio,token=lead.token={};
+ const controller=g.leadController=new AbortController(),signal=controller.signal,el=songAudio,token=lead.token={};
  const owns=()=>game===g&&g.leadIn===lead&&lead.token===token&&!signal.aborted&&!g.paused;
  try{
-  if(document.hidden){togglePause();return}
-  if(ctxAudio&&ctxAudio.state!=='running'&&ctxAudio.state!=='closed')await liveTask(ctxAudio.resume(),signal);
+  if(!liveVisible()){interruptLive();return}
+  await playLiveAt(g,el,Math.max(0,Number(g.song.chartStart)||0),signal,owns);
   if(!owns())return;
-  if(document.hidden){togglePause();return}
-  if(el){
-   const origin=Math.max(0,Number(g.song.chartStart)||0);
-   if(Math.abs(el.currentTime-origin)>.001)el.currentTime=origin;
-   if(el.seeking||el.readyState<3)await waitLiveMedia(el,signal);
-   if(!owns())return;
-   if(document.hidden){togglePause();return}
-   // Already unlocked by the original selection gesture. Keep it muted
-   // until this owned play resolves; a pause can cancel a pending handoff.
-   cancelFade(el);mediaVolume(el,0);
-   await liveTask(el.play(),signal);
-   if(!owns())return;
-   if(document.hidden){togglePause();return}
-   if(!el.paused)fadeIn(el,songVolume);
-  }
-  g.start=ctxAudio.currentTime;g.leadIn=null;g.running=true;
-  raf=requestAnimationFrame(loop);
+  if(!liveVisible()){interruptLive();return}
+  g.start=ctxAudio.currentTime;g.leadIn=null;g.leadController=null;g.running=true;queueLiveLoop(g);
  }catch(e){
-  if(!owns()||e.name==='AbortError')return;
-  notify('ライブを開始できませんでした。音源ファイルや通信状況を確認してください');
-  musicSelect({songId:g.song.id});
+  if(!owns())return;
+  // An OS interruption may reject a pending play/resume. Keep the exact lead
+  // position and allow another trusted resume instead of skipping its notes.
+  interruptLive();
+  if(e.name!=='AbortError')notify('音源を再開できませんでした。再開ボタンでもう一度試してください');
  }
 }
 function mountLiveGame(song,entry){view(`<section class="game-shell${song.ultimateMotion?' ultimate-live':''}"><div class="hud"><span class="hud-stat"><small>${entry.autoPlay?'AUTO PLAY / SCORE':song.ultimateMotion?'ULTIMATE / SCORE':'SCORE'}</small><strong id="hud-score">0</strong></span><button class="alt" id="pause-btn" aria-label="ポーズ">⏸️</button></div><div class="board"><div id="pause-overlay" class="pause-overlay" hidden><div class="pause-heading" id="pause-heading">PAUSE</div><p id="pause-subtitle" hidden></p><button class="alt" id="quit">ライブを終了</button></div><canvas id="game-canvas" width="600" height="600" aria-label="4レーンのリズムゲーム"></canvas></div><div class="touch-controls">${LANE_NAMES.map((n,i)=>`<button data-lane="${i}">${n}</button>`).join('')}</div></section>`);const canvas=$('#game-canvas'),ctx=canvas.getContext('2d');canvas.addEventListener('pointerdown',e=>{if(!game||game.autoPlay)return;e.preventDefault();const r=canvas.getBoundingClientRect(),field=game.renderedField||liveField(r),p=canvasPoint(r,field,e.clientX,e.clientY);const lane=game.song.ultimateMotion?ultimateTouchLane(game,p.x,p.y):quadrantLane(p.x,p.y);const distance=Math.hypot(p.x-300,p.y-300);if(lane<0||!game.song.ultimateMotion&&(distance<62||!field.wide&&!field.tall&&distance>260))return;canvas.setPointerCapture(e.pointerId);if(!game.pointerLanes)game.pointerLanes=new Map();game.pointerLanes.set(e.pointerId,lane);press(lane)});const endPointer=e=>{const lane=game?.pointerLanes?.get(e.pointerId);if(lane!==undefined){release(lane);game.pointerLanes.delete(e.pointerId)}};canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('lostpointercapture',endPointer);const img=new Image();img.src=character().sprite;game={running:false,preparing:true,ctx,img,notes:makeNotes(),song,autoPlay:entry.autoPlay,pressed:new Set(),held:new Map(),score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,feedback:'READY?',feedbackAt:0,laneFeedback:Array(4).fill(null),failAt:-Infinity,failDuration:character().animations.fail.count/character().animations.fail.fps,specialAt:-100,specialName:null,lastBeat:-1,start:ctxAudio.currentTime+.3,scheduledUntil:0,ending:false,clearRate:CLEAR_RATE};$('#quit').onclick=()=>{musicSelect()};$('#pause-btn').onclick=()=>togglePause();document.querySelectorAll('[data-lane]').forEach(b=>{const l=Number(b.dataset.lane);b.addEventListener('pointerdown',e=>{e.preventDefault();if(game?.autoPlay)return;b.setPointerCapture(e.pointerId);press(l)});b.addEventListener('pointerup',e=>{e.preventDefault();release(l)});b.addEventListener('pointercancel',()=>release(l));b.addEventListener('lostpointercapture',()=>release(l))});const g=game;g.tempoMap=tempoMap(song);const links=chartLinks(g.notes);g.links=links.groups.map(group=>({...group,beat:beatAtTime(g.tempoMap,group.time)}));for(const n of links.blue)n.linked=true;for(const n of g.notes){n.beat=beatAtTime(g.tempoMap,n.t);n.endBeat=beatAtTime(g.tempoMap,n.t+n.duration)}g.maxScore=g.notes.reduce((sum,n)=>sum+1000+(n.type==='hold'?500:0),0);
@@ -1922,7 +2023,7 @@ function mountLiveGame(song,entry){view(`<section class="game-shell${song.ultima
   $('#pause-btn').disabled=false;cancelAnimationFrame(raf);
   // Paint the exact starting position (fully outside for an immediate first
   // head) before allowing either the lead clock or media clock to advance.
-  draw(g,g.leadIn.time);raf=requestAnimationFrame(loop)
+  draw(g,g.leadIn.time);queueLiveLoop(g)
  }
  (async()=>{
   try{
@@ -1940,16 +2041,16 @@ function mountLiveGame(song,entry){view(`<section class="game-shell${song.ultima
    g.doorOpenedAt=performance.now();g.startEarliest=g.doorOpenedAt+LIVE_WAIT_MS;
    await waitLiveVisible(LIVE_WAIT_MS,entry.controller.signal,remaining=>{g.readyRemaining=remaining});
    if(game!==g)return;
-   if(songAudio){
-    const el=songAudio,origin=Math.max(0,Number(song.chartStart)||0);
-    if(Math.abs(el.currentTime-origin)>.025){el.currentTime=origin;await waitLiveMedia(el,entry.controller.signal)}
-    if(game!==g)return;
-    // Playback stays paused through the visible lead-in. The same unlocked
-    // element starts from chart zero only at the calibrated handoff.
-   }
+   await awaitLiveVisible(entry.controller.signal);
+   if(game!==g)return;
+   if(songAudio)await seekLivePosition(songAudio,Math.max(0,Number(song.chartStart)||0),entry.controller.signal,()=>game===g);
+   await awaitLiveVisible(entry.controller.signal);
+   if(game!==g)return;
+   // Playback stays paused through the visible lead-in; no previous song clock
+   // can be reused. Handoff rechecks the position and context once again.
    startClock();
   }catch(e){
-   if(game!==g||e.name==='AbortError')return;
+   if(game!==g||entry.controller.signal.aborted)return;
    notify('ライブを開始できませんでした。音源ファイルや通信状況を確認してください');
    musicSelect({songId:song.id});
   }
@@ -1976,13 +2077,13 @@ function silencePauseHits(ac,immediate){
   liveHitVoices.delete(voice);
  }
 }
-function silencePauseAudio(g){
+function silencePauseAudio(g,forceImmediate=false){
  const el=songAudio,ac=ctxAudio;
  g.pauseContextAt=ac?.currentTime;
- const immediate=!ac||ac.state!=='running'||document.hidden;
+ const immediate=forceImmediate||!ac||ac.state!=='running'||!liveVisible();
  silencePauseHits(ac,immediate);
  const lead=g.leadIn;
- if(lead){lead.lastFrame=null;lead.starting=false;lead.token=null}
+ if(lead){g.leadController?.abort();g.leadController=null;lead.lastFrame=null;lead.starting=false;lead.token=null}
  if(!el)return;
  const pauseAt=lead?Math.max(0,Number(g.song.chartStart)||0):el.currentTime,param=mediaGains.get(el)?.gain;
  g.pauseMediaAt=pauseAt;
@@ -2009,12 +2110,52 @@ function silencePauseAudio(g){
   timer=setTimeout(finish,18);
  }catch{finish()}
 }
+function showLivePause(g){
+ if(game!==g)return;
+ const overlay=$('#pause-overlay'),heading=$('#pause-heading'),subtitle=$('#pause-subtitle'),pauseButton=$('#pause-btn');
+ overlay.hidden=false;overlay.classList.remove('end-result-overlay');heading.textContent='PAUSE';subtitle.textContent='';$('#quit').hidden=false;pauseButton.disabled=false;pauseButton.textContent='▶️';pauseButton.setAttribute('aria-label','再開');
+}
+function cancelLiveResume(g){
+ g.resumeController?.abort();g.resumeController=null;g.countingDown=false;g.running=false;g.paused=true;
+ cancelAnimationFrame(raf);
+ // If an OS switch happens while play/seek is pending, keep the original
+ // frozen pause position instead of replacing it with the partially moving one.
+ if(songAudio){cancelFade(songAudio);mediaVolume(songAudio,0);songAudio.pause();if(Number.isFinite(g.pauseMediaAt)&&Math.abs(songAudio.currentTime-g.pauseMediaAt)>LIVE_SEEK_EPS){try{songAudio.currentTime=g.pauseMediaAt}catch{}}}
+ if(g.leadIn){g.leadIn.lastFrame=null;g.leadIn.starting=false;g.leadIn.token=null}
+ showLivePause(g);
+}
+function interruptLive(){
+ const g=game;if(!g||g.ending||g.preparing)return;
+ if(g.countingDown){cancelLiveResume(g);return}
+ if(g.paused){g.finishPauseAudio?.();return}
+ g.paused=true;g.running=false;cancelAnimationFrame(raf);silencePauseAudio(g,true);
+ g.pressed.clear();g.pointerLanes?.clear();showLivePause(g);
+}
 function togglePause(){
  const g=game;if(!g||g.preparing||g.countingDown||g.ending)return;
+ if(!g.paused){g.paused=true;g.running=false;cancelAnimationFrame(raf);silencePauseAudio(g);showLivePause(g);return}
+ if(!liveVisible())return;
+ g.finishPauseAudio?.();g.countingDown=true;
+ const controller=g.resumeController=new AbortController(),signal=controller.signal,el=songAudio;
+ const owns=()=>game===g&&g.resumeController===controller&&!signal.aborted&&g.paused&&g.countingDown;
  const overlay=$('#pause-overlay'),heading=$('#pause-heading'),subtitle=$('#pause-subtitle'),pauseButton=$('#pause-btn');
- if(!g.paused){g.paused=true;g.running=false;cancelAnimationFrame(raf);silencePauseAudio(g);overlay.hidden=false;overlay.classList.remove('end-result-overlay');heading.textContent='PAUSE';subtitle.textContent='';$('#quit').hidden=false;pauseButton.textContent='▶️';pauseButton.setAttribute('aria-label','再開');return}
- g.finishPauseAudio?.();g.countingDown=true;pauseButton.disabled=true;$('#quit').hidden=true;subtitle.textContent='';let count=3;heading.textContent=String(count);
- g.countdownTimer=setInterval(()=>{if(game!==g){clearInterval(g.countdownTimer);return}count--;if(count>0){heading.textContent=String(count)}else{clearInterval(g.countdownTimer);g.countdownTimer=null;g.countingDown=false;g.paused=false;g.running=true;overlay.hidden=true;pauseButton.textContent='⏸️';pauseButton.setAttribute('aria-label','ポーズ');pauseButton.disabled=false;ctxAudio?.resume().then(()=>{if(game!==g||g.paused||!g.running)return;if(g.leadIn)g.leadIn.lastFrame=null;else if(songAudio)playFaded(songAudio,songVolume).catch(()=>notify('音源を再開できませんでした'));else if(Number.isFinite(g.pauseContextAt))g.start+=ctxAudio.currentTime-g.pauseContextAt;g.pauseContextAt=null;g.pauseMediaAt=null;raf=requestAnimationFrame(loop)})}} ,1000)
+ pauseButton.disabled=true;$('#quit').hidden=true;subtitle.textContent='';heading.textContent='3';
+ // Resume the shared output from the original trusted button gesture.
+ try{Promise.resolve(ctxAudio?.resume()).catch(()=>{})}catch{}
+ (async()=>{
+  try{
+   await waitLiveVisible(3000,signal,remaining=>{if(owns())heading.textContent=String(Math.max(1,Math.ceil(remaining/1000)))});
+   if(!owns())return;
+   if(!liveVisible()){cancelLiveResume(g);return}
+   if(g.leadIn){await readyLiveContext(ctxAudio,signal);if(!owns())return;g.leadIn.lastFrame=null}
+   else if(el){await playLiveAt(g,el,Number.isFinite(g.pauseMediaAt)?g.pauseMediaAt:el.currentTime,signal,owns)}
+   else {await readyLiveContext(ctxAudio,signal);if(!owns())return;if(Number.isFinite(g.pauseContextAt))g.start+=ctxAudio.currentTime-g.pauseContextAt}
+   if(!owns())return;
+   if(!liveVisible()){cancelLiveResume(g);return}
+   g.resumeController=null;g.countingDown=false;g.paused=false;g.running=true;g.pauseContextAt=null;g.pauseMediaAt=null;
+   overlay.hidden=true;pauseButton.textContent='⏸️';pauseButton.setAttribute('aria-label','ポーズ');pauseButton.disabled=false;queueLiveLoop(g);
+  }catch(e){if(!owns())return;cancelLiveResume(g);if(e.name!=='AbortError')notify('音源を再開できませんでした。もう一度再開してください')}
+ })();
 }
 function now(){const offset=timingOffsetMs/1000;if(game?.leadIn)return game.leadIn.time;
  return songAudio?(game?.paused&&Number.isFinite(game.pauseMediaAt)?game.pauseMediaAt:songAudio.currentTime)-(Number(game.song.chartStart)||0)+offset:(game&&ctxAudio?(game.paused&&Number.isFinite(game.pauseContextAt)?game.pauseContextAt:ctxAudio.currentTime)-game.start+offset:0)
@@ -2028,7 +2169,7 @@ function failMotionElapsed(g,t){
  const elapsed=t-g.failAt;
  return elapsed>=0&&elapsed<g.failDuration?elapsed:null;
 }
-function press(l){const g=game;if(!g||g.autoPlay||!g.running||g.paused||g.ending||g.pressed.has(l))return;g.pressed.add(l);const t=now();const note=g.notes.filter(n=>n.l===l&&!n.hit&&!n.miss&&Math.abs(n.t-t)<.23).sort((a,b)=>Math.abs(a.t-t)-Math.abs(b.t-t))[0];if(!note)return;note.hit=true;const delta=Math.abs(note.t-t);const points=delta<.085?1000:500;g.score+=points;g.combo++;if([10,30,60,100].includes(g.combo)){g.specialAt=t;g.specialName=g.combo>=30?'jump':'wave'}g.maxCombo=Math.max(g.maxCombo,g.combo);g[points===1000?'perfect':'good']++;g.feedback=points===1000?'PERFECT ✦':'GOOD!';g.feedbackAt=t;g.laneFeedback[l]={text:g.feedback,time:t};if(note.type==='hold'){note.held=true;g.held.set(l,note)}else note.done=true;playHitSample()}
+function press(l){const g=game;if(!g||g.autoPlay||!g.running||g.paused||g.ending||!liveVisible()||g.pressed.has(l))return;g.pressed.add(l);const t=now();const note=g.notes.filter(n=>n.l===l&&!n.hit&&!n.miss&&Math.abs(n.t-t)<.23).sort((a,b)=>Math.abs(a.t-t)-Math.abs(b.t-t))[0];if(!note)return;note.hit=true;const delta=Math.abs(note.t-t);const points=delta<.085?1000:500;g.score+=points;g.combo++;if([10,30,60,100].includes(g.combo)){g.specialAt=t;g.specialName=g.combo>=30?'jump':'wave'}g.maxCombo=Math.max(g.maxCombo,g.combo);g[points===1000?'perfect':'good']++;g.feedback=points===1000?'PERFECT ✦':'GOOD!';g.feedbackAt=t;g.laneFeedback[l]={text:g.feedback,time:t};if(note.type==='hold'){note.held=true;g.held.set(l,note)}else note.done=true;playHitSample()}
 function release(l){const g=game;if(!g||g.autoPlay||g.paused)return;g.pressed.delete(l);const n=g.held.get(l);if(n){if(now()<n.t+n.duration-.17){n.miss=true;g.combo=0;g.miss++;g.feedback='HOLD MISS';g.feedbackAt=now();g.laneFeedback[l]={text:g.feedback,time:now()};triggerFailMotion(g,now())}else{g.score+=500;g.feedback='HOLD OK ✦';g.feedbackAt=now();g.laneFeedback[l]={text:g.feedback,time:now()}}n.done=true;g.held.delete(l)}}
 function missNote(g,n,t){if(!n.hit&&!n.miss&&t>n.t+.23){n.miss=true;g.miss++;g.combo=0;g.feedback='MISS';g.feedbackAt=t;g.laneFeedback[n.l]={text:'MISS',time:t};triggerFailMotion(g,t)}}
 // Auto events use the same chart clock as manual play; missed animation
@@ -2066,10 +2207,14 @@ function advanceAutoPlay(g,t){
  if(audible)playHitSample();
 }
 function loop(timestamp){const g=game;if(!g||!g.running)return;
+ if(!liveVisible()){interruptLive();return}
+ // Native media may stop or the iOS audio graph may be interrupted before a
+ // visibility event arrives. Hold the current chart position; never advance
+ // it from a wall clock or let another song inherit this suspended clock.
+ if(!g.leadIn&&((ctxAudio?.state!=='running')||(songAudio&&!songAudio.ended&&(songAudio.paused||songAudio.seeking)))){interruptLive();return}
  if(g.leadIn){
   const frameTime=Number.isFinite(timestamp)?timestamp:performance.now();
-  const reached=advanceLeadInClock(g.leadIn,frameTime,!document.hidden);
-  if(document.hidden){raf=requestAnimationFrame(loop);return}
+  const reached=advanceLeadInClock(g.leadIn,frameTime,liveVisible());
   if(reached){draw(g,g.leadIn.time);handoffLeadIn(g,g.leadIn);return}
  }
  const t=now(),mediaEnded=!g.leadIn&&songAudio?.ended;const end=(Number.isFinite(Number(g.song.chartEnd))&&Number(g.song.chartEnd)>Number(g.song.chartStart||0)?Number(g.song.chartEnd)-Number(g.song.chartStart||0):(g.song.duration||Math.max(5,...g.notes.map(n=>n.t+n.duration+2))));
@@ -2077,7 +2222,7 @@ function loop(timestamp){const g=game;if(!g||!g.running)return;
  if(t>=end||(g.autoPlay&&mediaEnded)){beginEnding();return}
  if(!g.autoPlay){for(const n of g.notes)missNote(g,n,t);for(const [l,n] of g.held){if(t>=n.t+n.duration){n.done=true;g.score+=500;g.held.delete(l);g.feedback='HOLD OK ✦';g.feedbackAt=t;g.laneFeedback[l]={text:g.feedback,time:t}}}}
 const beat=Math.floor(beatAtTime(g.tempoMap,t));if(beat>g.lastBeat&&t>=0)g.lastBeat=beat;
-draw(g,t);$('#hud-score').textContent=g.score.toLocaleString();raf=requestAnimationFrame(loop)}
+draw(g,t);$('#hud-score').textContent=g.score.toLocaleString();queueLiveLoop(g)}
 // Rank FX are based on the earned score divided by the entire chart's maximum score.
 function liveRank(g){return resultRank(g.maxScore?Math.min(100,g.score/g.maxScore*100):0)}
 function drawStage(g,t){
@@ -2293,9 +2438,9 @@ if(img.complete&&img.naturalWidth){
  const fw=img.naturalWidth/ch.columns,fh=img.naturalHeight/ch.rows;
  const bounce=special?0:pulse*(g.combo>=30?11:7);
  const sway=special?0:Math.sin(motionBeat*Math.PI)*Math.min(0.085,0.035+g.combo*.0008);
- c.save();c.translate(cx,334-bounce);c.rotate(sway);
+ c.save();c.translate(cx,cy+70.5-bounce);c.rotate(sway);
  c.drawImage(img,frame*fw,anim.row*fh,fw,fh,-65,-141,130,141);c.restore();
- if(g.combo>=10&&t>=0&&!special){c.save();c.globalAlpha=.4+.2*pulse;c.fillStyle='#ffb8ee';for(let k=0;k<3;k++){const a=t*1.8+k*Math.PI*2/3;c.beginPath();c.arc(cx+Math.cos(a)*75,263+Math.sin(a)*65,2.5,0,Math.PI*2);c.fill()}c.restore()}
+ if(g.combo>=10&&t>=0&&!special){c.save();c.globalAlpha=.4+.2*pulse;c.fillStyle='#ffb8ee';for(let k=0;k<3;k++){const a=t*1.8+k*Math.PI*2/3;c.beginPath();c.arc(cx+Math.cos(a)*75,cy+Math.sin(a)*65,2.5,0,Math.PI*2);c.fill()}c.restore()}
 }else{c.fillStyle='#ff8bdc';c.font='bold 20px system-ui';c.textAlign='center';c.fillText(ch.name,cx,cy)}if(g.combo>0){c.save();c.textAlign='center';c.shadowColor='#ff52c5';c.shadowBlur=14;c.fillStyle='#fff';c.font='900 42px Impact, sans-serif';c.fillText(String(g.combo),cx,150);c.font='900 16px Impact, sans-serif';c.fillText('COMBO',cx,172);c.restore()}for(let l=0;l<4;l++){const f=g.laneFeedback[l];if(!f)continue;const age=t-f.time;if(age<0||age>.48){g.laneFeedback[l]=null;continue;}const p=lanePoint(pose,l,145,field),px=p.x,py=p.y-35;c.save();c.globalAlpha=Math.max(0,1-age/.48);c.textAlign='center';c.font='900 20px Impact, sans-serif';c.fillStyle=f.text.includes('MISS')?'#ff658a':'#fff';c.shadowColor='#ff54c9';c.shadowBlur=12;c.fillText(f.text,px,py);c.restore()}}
 function beginEnding(){const g=game;if(!g||g.ending)return;g.ending=true;g.running=false;cancelAnimationFrame(raf);for(const n of g.notes){if(!n.hit&&!n.miss){n.miss=true;g.miss++}else if(n.type==='hold'&&n.held&&!n.done&&!n.miss){n.miss=true;g.miss++;n.done=true}}const total=g.notes.length;const hit=g.notes.filter(n=>n.hit&&!n.miss).length;g.clearRate=total?hit/total:0;g.cleared=g.clearRate>=CLEAR_RATE;const overlay=$('#pause-overlay');overlay.hidden=false;overlay.classList.add('end-result-overlay');$('#pause-heading').textContent=g.cleared?'GAME CLEAR':'FAILED';$('#pause-subtitle').textContent='';$('#quit').hidden=true;$('#pause-btn').disabled=true;cancelFade(songAudio);const startVolume=currentVolume(songAudio);const fadeStart=performance.now(),endT=now();function celebrate(time){if(game!==g)return;draw(g,endT+(time-fadeStart)/1000);raf=requestAnimationFrame(celebrate)}raf=requestAnimationFrame(celebrate);function fade(time){if(game!==g)return;const progress=Math.min(1,(time-fadeStart)/1200);if(songAudio)mediaVolume(songAudio,startVolume*(1-progress));if(progress<1)requestAnimationFrame(fade);else{if(songAudio)songAudio.pause();g.resultTimer=setTimeout(()=>{if(game===g)finish()},900)}}requestAnimationFrame(fade)}
 function finish(){
@@ -2310,7 +2455,18 @@ function finish(){
  $('#result-song').textContent=g.song.title+' / '+result.difficulty;
  $('#result-next').onclick=musicSelect;
 }
-document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='p'&&game&&!e.repeat){e.preventDefault();togglePause();return}const l=KEY_TO_LANE[e.key.toLowerCase()];if(l!==undefined&&game){e.preventDefault();if(!e.repeat)press(l)}});document.addEventListener('keyup',e=>{const l=KEY_TO_LANE[e.key.toLowerCase()];if(l!==undefined&&game){e.preventDefault();release(l)}});window.addEventListener('blur',()=>{if(game){for(const l of [...game.pressed])release(l)}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&game&&!game.paused&&!game.countingDown)togglePause()});
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='p'&&game&&!e.repeat){e.preventDefault();togglePause();return}const l=KEY_TO_LANE[e.key.toLowerCase()];if(l!==undefined&&game){e.preventDefault();if(!e.repeat)press(l)}});document.addEventListener('keyup',e=>{const l=KEY_TO_LANE[e.key.toLowerCase()];if(l!==undefined&&game){e.preventDefault();release(l)}});function livePageInactive(){
+ if(!liveLifecycleBlocked)liveLifecycleGeneration++;liveLifecycleBlocked=true;
+ const priming=liveEntry?.el||(game?.preparing?songAudio:null);
+ if(priming){cancelFade(priming);mediaVolume(priming,0);priming.pause()}
+ interruptLive();
+}
+function livePageActive(){if(!document.hidden)liveLifecycleBlocked=false}
+window.addEventListener('blur',livePageInactive);
+window.addEventListener('pagehide',livePageInactive);
+window.addEventListener('focus',livePageActive);
+window.addEventListener('pageshow',livePageActive);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)livePageInactive();else livePageActive()});
 if(!Array.isArray(save.records))save.records=[];if(!CHARACTERS.some(c=>c.id===save.character))save.character='ayumu';selected=Math.max(0,CHARACTERS.findIndex(c=>c.id===save.character));
 
 function clearCityInput(){cityState?.keys.clear();cityState?.touchMoves.clear()}
