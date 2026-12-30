@@ -57,10 +57,11 @@ for(const entry of window.IDOL_ROSTER_V69){
  IDOL_PROFILES[id]=profileFacts;
 }
 for(const c of CHARACTERS){
- const assetVersion=c.id==="chizuru"?"74-chizuru-run":c.id==="subaru"?"74-subaru-mouth":["mami","miki","yukiho","tsubasa","tamaki","mirai","reika"].includes(c.id)?"73-motion7":c.id==="mizuki"?"70-mizuki1":"69";
- c.sprite=`assets/${c.id}.png?v=${assetVersion}`;c.thumb=`assets/portraits/${c.id}.png?v=${assetVersion}`;c.frame=[576,624];
+ const assetVersion=["mizuki","anna","konomi","noriko","serika","tomoka","fuka","sayoko","elena","rio","akane","umi","hinata","arisa","tsumugi","nao","miya","momoko","megumi","yuriko","matsuri","julia","roco"].includes(c.id)?"74-motion23":c.id==="chizuru"?"74-chizuru-run":c.id==="subaru"?"74-subaru-mouth":["mami","miki","yukiho","tsubasa","tamaki","mirai","reika"].includes(c.id)?"73-motion7":c.id==="mizuki"?"70-mizuki1":"69";
+ const spriteFormat=["akane","arisa"].includes(c.id)?"webp":"png";
+ c.sprite=`assets/${c.id}.${spriteFormat}?v=${assetVersion}`;c.thumb=`assets/portraits/${c.id}.png?v=${assetVersion}`;c.frame=[576,624];
  // Existing 4 legacy sheets retain their 11-row / per-character running count.
- if(c.rows===10)c.animations=makeModernAnimations();
+ if(c.rows===10){c.animations=makeModernAnimations();if(c.id==="hinata"){c.animations.right.count=8;c.animations.left.count=8}}
 }
 if(CHARACTERS.length!==52||new Set(CHARACTERS.map(c=>c.id)).size!==52)throw Error('アイドルのデータが52人分揃っていません');
 const KEY_TO_LANE={e:0,f:1,j:2,i:3};
